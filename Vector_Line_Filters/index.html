@@ -1,0 +1,1841 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lineworks - Variable Width Halftone</title>
+  <style>
+    :root { --ink:#101010; --panel:#e7e5df; --line:#1d1d1d; --muted:#706f6a; --paper:#f6f4ef; --accent:#e7ff49; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:320px; color:var(--ink); background:var(--paper); font-family:Arial, Helvetica, sans-serif; }
+    button, input, select { font:inherit; }
+    button { cursor:pointer; }
+    .topbar { height:74px; display:flex; align-items:center; gap:18px; padding:12px 24px; background:#858582; border-bottom:3px solid var(--ink); }
+    .brand { display:flex; align-items:baseline; gap:9px; min-width:205px; font-weight:900; letter-spacing:-.06em; font-size:25px; }
+    .brand b { display:inline-grid; place-items:center; width:31px; height:31px; background:var(--ink); color:var(--accent); font-size:17px; letter-spacing:0; }
+    .upload-top { display:flex; align-items:center; gap:8px; padding:11px 14px; border:2px solid var(--ink); background:var(--accent); color:var(--ink); font-weight:800; }
+    .upload-top:hover { background:#fff; }
+    .upload-top svg { width:17px; height:17px; }
+    .generator-select { margin-left:auto; min-width:310px; height:47px; border:2px solid var(--ink); background:#111; color:#fff; padding:0 14px; font-size:16px; font-weight:700; }
+    .generator-select:focus, button:focus-visible, input:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+    .generator-select option:disabled { color:#8c8c8c; }
+    .app { display:grid; grid-template-columns:330px minmax(0,1fr); min-height:calc(100vh - 74px); }
+    .sidebar { display:flex; flex-direction:column; min-height:0; background:var(--panel); border-right:3px solid var(--ink); }
+    .controls { flex:1; overflow:auto; padding:18px 18px 28px; }
+    .eyebrow { margin:0 0 4px; font-size:11px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); }
+    h1 { margin:0 0 16px; font-size:24px; letter-spacing:-.045em; }
+    .source-card { padding:13px; margin-bottom:18px; border:2px solid var(--ink); background:#fefdf9; }
+    .source-card strong { display:block; font-size:13px; }
+    .source-card small { display:block; margin-top:5px; color:var(--muted); line-height:1.35; }
+    .filter-description { margin:-7px 0 17px; color:#565650; font-size:12px; line-height:1.4; }
+    .control-section { padding:16px 0; border-top:2px solid #aaa8a1; }
+    .control-section h2 { margin:0 0 13px; font-size:12px; letter-spacing:.1em; text-transform:uppercase; }
+    .control { margin:0 0 13px; }
+    .control-head { display:flex; justify-content:space-between; gap:10px; align-items:baseline; margin-bottom:6px; font-size:13px; font-weight:700; }
+    output { min-width:48px; color:#4e4e4a; font-family:ui-monospace, SFMono-Regular, Consolas, monospace; text-align:right; font-size:12px; font-weight:600; }
+    input[type=range] { width:100%; accent-color:#111; }
+    .segmented { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+    .segmented button { padding:9px 8px; border:2px solid var(--ink); background:transparent; font-weight:800; font-size:12px; }
+    .segmented button.active { background:var(--ink); color:var(--accent); }
+    .switch { display:flex; justify-content:space-between; align-items:center; padding:9px 10px; border:2px solid var(--ink); font-size:13px; font-weight:700; }
+    .switch input { width:18px; height:18px; accent-color:var(--ink); }
+    .color-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .color-row label { font-size:12px; font-weight:700; }
+    input[type=color] { display:block; width:100%; height:34px; margin-top:6px; padding:2px; border:2px solid var(--ink); background:#fff; }
+    input[type=number] { width:100%; padding:8px 9px; border:2px solid var(--ink); background:#fff; font:600 13px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .render-buttons { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+    .render-buttons button, .export-button { min-height:41px; border:2px solid var(--ink); background:#fff; font-weight:800; font-size:12px; }
+    .render-buttons button:last-child { background:var(--ink); color:#fff; }
+    .export-area { padding:18px; border-top:3px solid var(--ink); }
+    .export-buttons { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+    .export-button { width:100%; background:var(--accent); font-size:12px; }
+    .export-button:disabled { cursor:not-allowed; opacity:.42; }
+    .preview-shell { min-width:0; display:flex; flex-direction:column; background:#d8d6d0; }
+    .preview-head { min-height:58px; display:flex; align-items:center; gap:13px; padding:11px 20px; border-bottom:2px solid var(--ink); background:#f1efe9; }
+    .status-dot { width:9px; height:9px; border-radius:50%; background:#999; }
+    .status-dot.ready { background:#62a900; box-shadow:0 0 0 3px #dff6c2; }
+    #status { font-size:13px; font-weight:700; }
+    #imageInfo { margin-left:auto; color:var(--muted); font:12px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .stage { flex:1; min-height:0; display:grid; place-items:center; align-content:start; overflow:auto; padding:26px; background-image:linear-gradient(45deg,#c8c6c0 25%,transparent 25%),linear-gradient(-45deg,#c8c6c0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#c8c6c0 75%),linear-gradient(-45deg,transparent 75%,#c8c6c0 75%); background-size:24px 24px; background-position:0 0,0 12px,12px -12px,-12px 0; }
+    .canvas-wrap { width:min(100%, 1180px); max-height:calc(100vh - 166px); min-height:380px; display:grid; place-items:center; border:3px solid var(--ink); background:#fff; box-shadow:8px 8px 0 rgba(0,0,0,.15); }
+    #outputSvg { display:block; max-width:100%; max-height:calc(100vh - 172px); width:auto; height:auto; }
+    .empty { max-width:405px; padding:34px; text-align:center; }
+    .empty svg { width:47px; height:47px; margin-bottom:12px; }
+    .empty h2 { margin:0 0 9px; font-size:26px; letter-spacing:-.05em; }
+    .empty p { margin:0; color:#555550; line-height:1.5; }
+    .drop-active .canvas-wrap { outline:6px solid var(--accent); outline-offset:-6px; }
+    .hidden { display:none !important; }
+    @media (max-width:850px) { .topbar { height:auto; flex-wrap:wrap; padding:11px 14px; gap:10px; } .brand { min-width:auto; font-size:21px; } .generator-select { order:3; width:100%; margin-left:0; min-width:0; } .app { grid-template-columns:1fr; } .sidebar { border-right:0; border-bottom:3px solid var(--ink); } .controls { max-height:none; } .preview-shell { min-height:65vh; } .canvas-wrap { min-height:310px; } }
+
+    /* Steel console visual system */
+    :root { --ink:#e8edf0; --panel:#323438; --line:#111214; --muted:#a6adb1; --paper:#25272a; --accent:#20b9ff; --blue:#0787df; }
+    body { color:var(--ink); background:linear-gradient(115deg,#202225,#3f4245 45%,#202225); background-attachment:fixed; }
+    body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.2; background:repeating-linear-gradient(0deg,rgba(255,255,255,.12) 0 1px,rgba(0,0,0,.15) 1px 3px),linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent); mix-blend-mode:overlay; }
+    .topbar { position:relative; z-index:1; height:88px; margin:0; padding:15px 30px; border:1px solid #858a8e; border-bottom:1px solid #141517; background:linear-gradient(180deg,#878b8e 0%,#4d5054 46%,#303236 100%); box-shadow:inset 0 1px 1px rgba(255,255,255,.8),inset 0 -2px 5px rgba(0,0,0,.7),0 5px 15px rgba(0,0,0,.45); }
+    .brand { color:#f6f7f8; min-width:230px; font-size:23px; letter-spacing:-.04em; text-shadow:0 1px 1px #000; }
+    .brand b { border:1px solid #8bdcff; width:34px; height:34px; background:radial-gradient(circle at 30% 30%,#2bd3ff,#056fbc 55%,#032c50); color:#fff; box-shadow:0 0 10px rgba(36,190,255,.8),inset 0 1px 1px #c7f5ff; }
+    .upload-top,.render-buttons button,.export-button { border:1px solid #161719; border-radius:9px; background:linear-gradient(#74787b,#34363a 48%,#202226); color:#eef5f8; box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -2px 3px rgba(0,0,0,.65),0 2px 4px rgba(0,0,0,.45); text-shadow:0 1px #000; }
+    .upload-top { padding:12px 15px; }
+    .upload-top:hover,.render-buttons button:hover,.export-button:hover { background:linear-gradient(#3f9ed5,#07598f 50%,#053d65); color:#fff; box-shadow:inset 0 1px 1px #b3edff,0 0 12px rgba(32,185,255,.55); }
+    .generator-select { height:52px; min-width:340px; border:1px solid #161719; border-radius:10px; color:#f4f8fa; background:linear-gradient(135deg,#222529,#101113); box-shadow:inset 0 1px 1px rgba(255,255,255,.23),inset 0 -2px 3px #000,0 2px 4px rgba(0,0,0,.35); }
+    .generator-select option { color:#edf4f7; background:#262a2e; font-weight:700; }
+    .generator-select option:checked { color:#fff; background:#087cc4; }
+    .generator-select option:disabled { color:#b8c1c6; background:#1b1e21; }
+    .app { position:relative; z-index:1; gap:16px; grid-template-columns:342px minmax(0,1fr); min-height:calc(100vh - 88px); padding:16px; background:linear-gradient(135deg,#4b4e51,#292b2e 50%,#414448); }
+    .sidebar,.preview-shell { overflow:hidden; border:1px solid #8d9296; border-radius:17px; background:linear-gradient(145deg,#5d6064,#25272b 54%,#1e2023); box-shadow:inset 0 1px 1px rgba(255,255,255,.66),inset 0 -2px 5px rgba(0,0,0,.75),0 6px 13px rgba(0,0,0,.48); }
+    .sidebar { border-right:1px solid #8d9296; }
+    .controls { padding:19px 18px 27px; scrollbar-color:#1688c1 #24262a; }
+    .eyebrow { color:#39c5ff; text-shadow:0 0 8px rgba(32,185,255,.5); }
+    h1 { color:#f2f5f7; text-shadow:0 1px #000; }
+    .source-card { border:1px solid #111214; border-radius:10px; color:#e8edf0; background:linear-gradient(145deg,#55595e,#282a2e); box-shadow:inset 0 1px rgba(255,255,255,.33),inset 0 -2px 4px rgba(0,0,0,.65); }
+    .source-card small,.filter-description { color:#c3c9cd; }
+    .control-section { border-top:1px solid #161719; box-shadow:inset 0 1px rgba(255,255,255,.12); }
+    .control-section h2 { color:#dce5e9; text-shadow:0 1px #000; }
+    .control-head { color:#e6ebed; }
+    output { color:#59ccff; text-shadow:0 0 6px rgba(32,185,255,.45); }
+    .segmented { gap:2px; margin-bottom:9px; padding:3px; border:1px solid #151618; border-radius:9px; background:#1a1c1f; box-shadow:inset 0 2px 4px rgba(0,0,0,.7),0 1px rgba(255,255,255,.2); }
+    .segmented button { border:1px solid transparent; border-radius:6px; color:#cbd1d5; text-shadow:0 1px #000; }
+    .segmented button.active { border-color:#156fa8; color:#eafdff; background:linear-gradient(#147ec4,#07517e); box-shadow:inset 0 1px #81ddff,0 0 8px rgba(32,185,255,.38); }
+    .switch { border:1px solid #101113; border-radius:8px; color:#e5eaed; background:linear-gradient(145deg,#55595d,#292b2f); box-shadow:inset 0 1px rgba(255,255,255,.28),inset 0 -2px 3px rgba(0,0,0,.6); }
+    input[type=range] { accent-color:#20b9ff; filter:drop-shadow(0 1px #000); }
+    input[type=range]::-webkit-slider-runnable-track { height:7px; border:1px solid #101113; border-radius:5px; background:linear-gradient(#16181b,#45494d); box-shadow:inset 0 1px 2px #000; }
+    input[type=range]::-webkit-slider-thumb { width:17px; height:17px; margin-top:-6px; border:1px solid #a9b2b8; border-radius:50%; background:radial-gradient(circle at 30% 25%,#fff,#8e969b 40%,#34383c 72%); box-shadow:0 1px 3px #000; -webkit-appearance:none; }
+    input[type=color],input[type=number],input[type=text],textarea,.control select { border:1px solid #111214; border-radius:7px; color:#e8eef1; background:linear-gradient(#4f5357,#24262a); box-shadow:inset 0 1px rgba(255,255,255,.22),inset 0 -2px 3px rgba(0,0,0,.65); }
+    input[type=text],textarea { width:100%; padding:8px 9px; font:600 12px ui-monospace, SFMono-Regular, Consolas, monospace; resize:vertical; }
+    .controls .control select { color:#f2f7fa; background:#303438; font-weight:700; }
+    .controls .control select option { color:#edf4f7; background:#25292d; font-weight:700; }
+    .controls .control select option:checked { color:#fff; background:#087cc4; }
+    .controls .control select option:disabled { color:#aeb7bc; background:#1b1e21; }
+    .render-buttons button:last-child,.export-button { color:#eefbff; background:linear-gradient(#159ce8,#075692 54%,#033d69); box-shadow:inset 0 1px #a5eaff,inset 0 -2px 4px #002b4a,0 0 8px rgba(32,185,255,.3); }
+    .export-area { border-top:1px solid #868b8e; background:linear-gradient(#5b5f63,#2b2d31); }
+    .preview-head { min-height:62px; border-bottom:1px solid #111214; color:#ebf2f5; background:linear-gradient(#676b6f,#303236); box-shadow:inset 0 1px rgba(255,255,255,.45),inset 0 -2px 4px rgba(0,0,0,.56); }
+    .status-dot { background:#4b5053; border:1px solid #111; box-shadow:inset 0 1px rgba(255,255,255,.4); }
+    .status-dot.ready { background:#1dc4ff; box-shadow:0 0 9px #1dc4ff,inset 0 1px #d0f7ff; }
+    #status { text-shadow:0 1px #000; } #imageInfo { color:#c7d4db; }
+    .stage { padding:28px; background:#25282b; background-image:radial-gradient(ellipse at 50% 0%,#53585d 0%,#33363a 38%,#202225 100%); }
+    .canvas-wrap { border:1px solid #a5adb1; border-radius:12px; background:#0d0f11; box-shadow:inset 0 0 0 4px #34383c,inset 0 0 0 6px #0b0c0d,0 10px 25px rgba(0,0,0,.7); }
+    .empty { color:#d9e0e3; } .empty h2 { text-shadow:0 1px #000; } .empty p { color:#b7c0c5; }
+    .drop-active .canvas-wrap { outline:4px solid #20b9ff; box-shadow:0 0 24px rgba(32,185,255,.85); }
+    @media (max-width:850px) { .app { grid-template-columns:1fr; padding:10px; gap:10px; } .topbar { height:auto; padding:11px 14px; } .sidebar { border:1px solid #8d9296; } }
+
+    /* Gunmetal instrument panel - final material and control pass */
+    :root { --ink:#f1ede6; --muted:#c0b9ae; --amber:#ff9d1c; --amber-hot:#ffd259; --amber-dark:#873700; --steel-0:#101112; --steel-1:#202225; --steel-2:#46474a; --steel-hi:#8a8b8b; }
+    body { background:#121314; }
+    body::before { opacity:.16; background:linear-gradient(105deg,transparent 0 13%,rgba(255,255,255,.18) 13.06%,transparent 13.12% 39%,rgba(0,0,0,.46) 39.06%,transparent 39.12% 67%,rgba(255,255,255,.12) 67.06%,transparent 67.12%),repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 1px,transparent 1px 4px); mix-blend-mode:screen; }
+    .topbar { min-height:92px; height:auto; gap:16px; padding:19px 40px; border:2px solid #090a0b; border-bottom-color:#6d6c69; border-radius:0 0 15px 15px; background:linear-gradient(180deg,#6e6f70 0%,#323335 9%,#202123 44%,#4e4f50 47%,#202123 52%,#161718 100%); box-shadow:inset 0 1px #c9c5bb,inset 0 -1px #030303,0 8px 20px #000; }
+    .topbar::before,.topbar::after { content:""; position:absolute; top:12px; width:184px; height:37px; border:1px solid #020303; border-radius:6px; opacity:.8; background:repeating-linear-gradient(90deg,#0b0c0d 0 7px,transparent 7px 13px),linear-gradient(#5b5b5a,#151617); box-shadow:inset 0 1px #777; }
+    .topbar::before { left:38px; } .topbar::after { right:38px; }
+    .brand,.upload-top,.generator-select { position:relative; z-index:1; }
+    .brand { color:#f7f1e7; min-width:250px; font-size:22px; letter-spacing:.025em; font-family:Impact,Arial Black,Arial,sans-serif; text-shadow:0 2px 2px #000; }
+    .brand b { border-color:#d08a39; background:radial-gradient(circle at 36% 28%,#ffe1a5,#b65d08 47%,#281408 72%); box-shadow:0 0 13px rgba(255,143,24,.72),inset 0 1px #fff4d1,inset 0 -2px #3c1702; }
+    .upload-top,.render-buttons button,.export-button { border:1px solid #050606; border-radius:6px; background:linear-gradient(180deg,#6c6d6e 0%,#333436 42%,#141516 51%,#3c3d3f 100%); box-shadow:inset 0 1px #a4a29d,inset 0 -1px #050505,0 2px 0 #0b0c0d,0 4px 7px #0009; }
+    .upload-top:hover,.render-buttons button:hover,.export-button:hover { background:linear-gradient(180deg,#aa6420,#692800 49%,#a54e09); box-shadow:inset 0 1px #ffe1a8,inset 0 -1px #1b0800,0 0 15px rgba(255,141,15,.52); }
+    .generator-select { min-width:375px; color:#fff7e9; border:1px solid #080909; border-radius:7px; background:linear-gradient(180deg,#343536,#101112); box-shadow:inset 0 1px #787774,inset 0 -2px #020202,0 0 0 2px #61615f,0 4px 8px #0009; }
+    .generator-select option,.controls .control select option { color:#f8eee0; background:#252422; font-weight:700; }
+    .generator-select option:checked,.controls .control select option:checked { color:#fff; background:#a74905; }
+    .generator-select option:disabled,.controls .control select option:disabled { color:#d1c5b6; background:#151514; }
+    .app { gap:20px; padding:20px; grid-template-columns:362px minmax(0,1fr); min-height:calc(100vh - 92px); background:linear-gradient(110deg,#4a4a49 0,#242526 10%,#363636 53%,#1a1b1c 100%); }
+    .sidebar,.preview-shell { position:relative; border:2px solid #0c0d0e; border-radius:12px; background:linear-gradient(125deg,#777674 0%,#3a3a3a 5%,#202122 42%,#393a3a 74%,#18191a 100%); box-shadow:inset 0 1px #b9b5ac,inset 0 -2px #060606,0 9px 18px #000a; }
+    .sidebar::before,.preview-shell::before { content:""; position:absolute; inset:8px; z-index:0; pointer-events:none; border:1px solid rgba(255,157,28,.58); border-radius:7px; box-shadow:0 0 6px rgba(255,128,10,.3),inset 0 0 8px #0007; }
+    .sidebar::after,.preview-shell::after { content:""; position:absolute; z-index:2; pointer-events:none; inset:14px; background:radial-gradient(circle at 1px 1px,#bab5ad 0 1px,transparent 1.9px); background-size:calc(100% - 2px) calc(100% - 2px); opacity:.01; }
+    .controls,.export-area,.preview-head,.stage { position:relative; z-index:1; }
+    .controls { padding:27px 24px 30px; scrollbar-color:#dc7613 #171717; }
+    .eyebrow { color:#ffb747; letter-spacing:.16em; text-shadow:0 0 9px rgba(255,153,22,.42); } h1 { font-family:Impact,Arial Black,Arial,sans-serif; letter-spacing:.01em; }
+    .source-card { border-color:#090a0b; border-radius:7px; background:linear-gradient(145deg,#5d5d5c,#292a2b 46%,#171819); box-shadow:inset 0 1px #898783,inset 0 -2px #070707,0 3px 6px #0008; }
+    .control-section { padding:19px 0; border-top-color:#080909; box-shadow:inset 0 1px #696866; }
+    .control-section h2 { color:#e9e1d4; letter-spacing:.13em; }
+    output { color:#ffad3c; text-shadow:0 0 7px rgba(255,144,17,.45); }
+    .segmented { padding:3px; border-radius:6px; border-color:#090a0a; background:linear-gradient(#121314,#262728); box-shadow:inset 0 2px 4px #000,0 1px #86837d; }
+    .segmented button.active { border-color:#9d4908; color:#fff5df; background:linear-gradient(#bd6315,#5a2000); box-shadow:inset 0 1px #ffdc9a,0 0 9px rgba(255,134,12,.48); }
+    .switch { border-color:#080909; border-radius:6px; background:linear-gradient(145deg,#5a5b5b,#272829 52%,#151617); box-shadow:inset 0 1px #8e8b86,inset 0 -2px #080808,0 2px 5px #0009; }
+    .switch input { accent-color:var(--amber); }
+    input[type=range] { accent-color:var(--amber); }
+    input[type=range]::-webkit-slider-runnable-track { height:8px; border-color:#070808; border-radius:4px; background:linear-gradient(180deg,#090a0b,#343638 48%,#090a0b); box-shadow:inset 0 1px 2px #000,0 1px #777; }
+    input[type=range]::-webkit-slider-thumb { width:20px; height:20px; margin-top:-7px; border-color:#21170e; background:radial-gradient(circle at 32% 25%,#f4dfbc,#a69f91 35%,#494946 68%,#1c1d1e); box-shadow:inset 1px 1px #fff7e7,inset -1px -2px #20201f,0 2px 3px #000; }
+    input[type=color],input[type=number],input[type=text],textarea,.control select { border-color:#080909; border-radius:5px; color:#f4ecdf; background:linear-gradient(#484947,#202122); box-shadow:inset 0 1px #77756f,inset 0 -2px #050505; }
+    .controls .control select { color:#fff4e2; background:#282827; }
+    .render-buttons button:last-child,.export-button { color:#fff8e9; background:linear-gradient(#c86e15,#752d00 55%,#3b1300); box-shadow:inset 0 1px #ffe2a9,inset 0 -2px #280c00,0 0 9px rgba(255,125,9,.32); }
+    .export-area { padding:20px 23px; border-top-color:#060707; background:linear-gradient(#565654,#292a2a); box-shadow:inset 0 1px #8c8880; }
+    .preview-head { min-height:68px; padding:13px 26px; border-bottom-color:#070808; background:linear-gradient(180deg,#656561,#323333 50%,#1b1c1d); box-shadow:inset 0 1px #a7a198,inset 0 -2px #070707; }
+    .status-dot.ready { background:#ff9e1e; box-shadow:0 0 11px #ff9e1e,inset 0 1px #fff0b9; }
+    .stage { padding:34px; background:#1b1c1d; background-image:linear-gradient(135deg,rgba(255,255,255,.05),transparent 31%,rgba(0,0,0,.4)),radial-gradient(ellipse at 50% 0%,#3c3d3e,#171819 70%); }
+    .canvas-wrap { border:2px solid #070808; border-radius:7px; background:#090a0b; box-shadow:inset 0 0 0 3px #67645f,inset 0 0 0 5px #151515,0 12px 26px #000c; }
+    .drop-active .canvas-wrap { outline-color:#ff9d1c; box-shadow:0 0 25px rgba(255,140,14,.85); }
+    @media (max-width:850px) { .topbar::before,.topbar::after { display:none; } .app { padding:10px; gap:10px; } .sidebar,.preview-shell { border-radius:9px; } }
+
+    /* Physical console detailing: chassis, service marks, fasteners and instrument scales */
+    html { min-height:100%; background:#090a0b; }
+    body { min-height:100vh; padding:10px; background:linear-gradient(90deg,#0a0b0c,#282827 3%,#111212 7%,#343332 50%,#111212 93%,#282827 97%,#090a0b); box-shadow:inset 0 0 0 2px #6c6963,inset 0 0 0 6px #111212,inset 0 0 44px #000; }
+    body::after { content:""; pointer-events:none; position:fixed; z-index:15; inset:12px; border:1px solid #8c8780; border-radius:18px; box-shadow:inset 0 1px #d0c8bc,inset 0 -2px #050505,0 0 0 5px #0b0b0b; background:radial-gradient(circle at 19px 19px,#b7afa1 0 2px,#3c3c3a 2.2px 6px,#0d0e0e 6.5px 9px,transparent 9.5px),radial-gradient(circle at calc(100% - 19px) 19px,#b7afa1 0 2px,#3c3c3a 2.2px 6px,#0d0e0e 6.5px 9px,transparent 9.5px),radial-gradient(circle at 19px calc(100% - 19px),#b7afa1 0 2px,#3c3c3a 2.2px 6px,#0d0e0e 6.5px 9px,transparent 9.5px),radial-gradient(circle at calc(100% - 19px) calc(100% - 19px),#b7afa1 0 2px,#3c3c3a 2.2px 6px,#0d0e0e 6.5px 9px,transparent 9.5px); }
+    .topbar { overflow:hidden; border-radius:12px 12px 8px 8px; padding-left:270px; padding-right:430px; }
+    .topbar::before,.topbar::after { top:17px; width:180px; height:42px; opacity:1; border-radius:5px; background:repeating-linear-gradient(90deg,#080909 0 7px,#434341 7px 10px,transparent 10px 15px),linear-gradient(#77746d,#161717); box-shadow:inset 0 1px #9c978d,inset 0 -2px #060707,0 2px 4px #000; }
+    .topbar::before { left:46px; } .topbar::after { right:46px; }
+    .topbar::selection { background:#f90; }
+    .brand { position:absolute; left:270px; top:27px; min-width:0; font-size:19px; color:#ddd5c8; letter-spacing:.14em; }
+    .brand b { display:none; }
+    .upload-top { position:absolute; left:270px; top:48px; min-height:29px; padding:6px 11px; font-size:10px; letter-spacing:.1em; text-transform:uppercase; }
+    .generator-select { position:absolute; right:44px; top:20px; width:355px; min-width:0; height:52px; font-size:15px; letter-spacing:.03em; }
+    .app { margin-top:12px; padding:24px; gap:24px; border:1px solid #77736b; border-radius:9px; background:linear-gradient(180deg,#272827 0,#161718 4%,#2d2d2c 6%,#252525 94%,#111212 100%); box-shadow:inset 0 1px #9d988e,inset 0 -1px #050505,0 5px 16px #000; }
+    .app::before,.app::after { content:""; position:absolute; pointer-events:none; z-index:2; left:44%; width:110px; height:7px; border-radius:5px; background:linear-gradient(90deg,#592100,#ff9d1c 25%,#ffe484 50%,#ff9d1c 75%,#592100); box-shadow:0 0 10px #ff7b0c,inset 0 1px #fff0b3; }
+    .app::before { top:9px; } .app::after { bottom:9px; }
+    .sidebar,.preview-shell { overflow:visible; border-radius:9px; }
+    .sidebar { min-height:740px; }
+    .sidebar::before,.preview-shell::before { inset:10px; border-color:rgba(255,140,14,.85); box-shadow:0 0 7px rgba(255,131,8,.52),inset 0 0 14px #000a; }
+    .sidebar::after,.preview-shell::after { inset:auto; width:15px; height:15px; z-index:5; opacity:1; background:radial-gradient(circle at 40% 37%,#d8d0c3 0 1px,#605d58 1.3px 4px,#0c0d0d 4.4px 7px,transparent 7.4px); filter:drop-shadow(0 1px 1px #000); }
+    .sidebar::after { top:17px; right:17px; box-shadow:-315px 0 0 -1px transparent; } .preview-shell::after { top:17px; right:17px; }
+    .controls { padding:34px 29px 30px; background:linear-gradient(90deg,transparent,#ffffff08 48%,transparent),repeating-linear-gradient(0deg,transparent 0 4px,#ffffff08 4px 5px); }
+    .controls::before { content:"SYSTEM / IMAGE VECTOR PROCESSOR"; display:block; margin:-11px 0 18px; padding:8px 10px; border:1px solid #0a0a0a; color:#d9a45e; background:linear-gradient(#363532,#161717); box-shadow:inset 0 1px #77716a,inset 0 -2px #060606; font:700 9px ui-monospace,Consolas,monospace; letter-spacing:.19em; }
+    .source-card { position:relative; padding:15px 16px; border-radius:5px; }
+    .source-card::after { content:"INPUT"; position:absolute; top:9px; right:10px; padding:2px 4px; color:#f6ad3d; border:1px solid #79420e; font:700 8px ui-monospace,Consolas,monospace; letter-spacing:.12em; }
+    .control-section { position:relative; padding:21px 0 16px; }
+    .control-section::before { content:""; position:absolute; left:0; right:0; top:9px; height:3px; opacity:.75; background:repeating-linear-gradient(90deg,#0b0b0b 0 7px,#777269 7px 8px,#0b0b0b 8px 13px); box-shadow:0 1px #aaa294; }
+    .control-section h2 { display:flex; align-items:center; gap:7px; padding:0 7px 0 0; font-size:11px; }
+    .control-section h2::after { content:""; width:6px; height:6px; border-radius:50%; background:#fc981b; box-shadow:0 0 7px #ff9717; }
+    .control { margin:0 0 15px; padding:9px 10px 7px; border:1px solid rgba(0,0,0,.55); border-radius:4px; background:linear-gradient(90deg,#ffffff08,transparent 48%,#0004); box-shadow:inset 0 1px #ffffff10; }
+    .control-head { margin-bottom:8px; font-size:12px; }
+    .control-head label { color:#f1eadd; text-shadow:0 1px #000; }
+    .control-head label::before { content:""; display:inline-block; width:4px; height:10px; margin:0 7px 0 0; vertical-align:-1px; background:linear-gradient(#ffca66,#8b3500); box-shadow:0 0 5px #f07813; }
+    .segmented { margin-bottom:12px; }
+    .segmented button { min-height:33px; font-size:11px; letter-spacing:.06em; }
+    input[type=range]::-webkit-slider-runnable-track { background:repeating-linear-gradient(90deg,#0b0c0c 0 9px,#353532 9px 10px),linear-gradient(#050505,#3a3a39); }
+    input[type=range]::-webkit-slider-thumb { background:radial-gradient(circle at 34% 23%,#fff8e5,#aba397 32%,#6e6a64 49%,#242525 73%); }
+    .render-buttons { gap:10px; } .render-buttons button,.export-button { min-height:46px; letter-spacing:.08em; }
+    .export-area::before { content:"OUTPUT / RENDER"; display:block; margin-bottom:9px; color:#c28e46; font:700 8px ui-monospace,Consolas,monospace; letter-spacing:.17em; }
+    .preview-head { padding-left:30px; }
+    .preview-head::after { content:"VECTOR MONITOR"; margin-left:16px; padding:5px 7px; border:1px solid #75410e; color:#f2a13b; background:#21170e; font:700 9px ui-monospace,Consolas,monospace; letter-spacing:.12em; }
+    .stage { padding:42px; background:repeating-linear-gradient(0deg,#161718 0 2px,#1f2021 2px 5px),radial-gradient(ellipse at center,#44433f,#151617 68%); }
+    .canvas-wrap { position:relative; }
+    .canvas-wrap::before,.canvas-wrap::after { content:""; position:absolute; z-index:3; width:20px; height:4px; background:#ff9417; box-shadow:0 0 8px #ff8010; }
+    .canvas-wrap::before { left:13px; top:-4px; } .canvas-wrap::after { right:13px; bottom:-4px; }
+    @media (max-width:1100px) { .topbar { padding-left:24px; padding-right:380px; } .topbar::before { display:none; } .brand { left:24px; } .upload-top { left:24px; } .app { grid-template-columns:335px minmax(0,1fr); } }
+
+    /* V6: calibrated gunmetal console - robust layout, no decorative striping */
+    body { padding:12px; background:radial-gradient(ellipse at 50% -25%,#5b5a57 0%,#252625 31%,#111212 78%); }
+    body::before { display:none; }
+    body::after { inset:12px; border-radius:13px; opacity:.96; background:radial-gradient(circle at 18px 18px,#c2b9a9 0 1.5px,#504d48 2px 5px,#111 5.4px 8px,transparent 8.4px),radial-gradient(circle at calc(100% - 18px) 18px,#c2b9a9 0 1.5px,#504d48 2px 5px,#111 5.4px 8px,transparent 8.4px),radial-gradient(circle at 18px calc(100% - 18px),#c2b9a9 0 1.5px,#504d48 2px 5px,#111 5.4px 8px,transparent 8.4px),radial-gradient(circle at calc(100% - 18px) calc(100% - 18px),#c2b9a9 0 1.5px,#504d48 2px 5px,#111 5.4px 8px,transparent 8.4px); }
+    .topbar { display:grid; grid-template-columns:minmax(170px,1fr) minmax(250px,320px) minmax(330px,430px); align-items:center; min-height:98px; padding:18px 42px; border-radius:10px 10px 5px 5px; overflow:hidden; background:linear-gradient(180deg,#6d6c68 0%,#373735 8%,#222321 47%,#181917 100%); }
+    .topbar::before,.topbar::after { top:13px; width:148px; height:32px; z-index:0; opacity:.82; }
+    .topbar::before { left:26px; } .topbar::after { right:26px; }
+    .brand,.upload-top,.generator-select { position:relative; left:auto; right:auto; top:auto; z-index:1; }
+    .brand { display:flex; align-items:center; gap:9px; min-width:0; font-size:19px; letter-spacing:.08em; }
+    .brand b { display:grid; width:28px; height:28px; font-size:13px; }
+    .upload-top { justify-content:center; min-height:54px; padding:0 18px; border:1px solid #5c2503; border-radius:8px; color:#fff5e4; font-size:13px; letter-spacing:.075em; text-transform:uppercase; background:linear-gradient(180deg,#f9a436 0%,#b95308 31%,#632000 70%,#2b0d00 100%); box-shadow:inset 0 1px #ffeec4,inset 0 -2px #260900,0 0 0 2px #1b0b02,0 0 18px rgba(255,120,5,.54); }
+    .upload-top:hover { background:linear-gradient(180deg,#ffd16f,#e36d08 38%,#803000 74%,#411400); box-shadow:inset 0 1px #fff4d4,inset 0 -2px #351000,0 0 23px rgba(255,143,8,.9); }
+    .generator-select { width:100%; min-width:0; height:54px; font-size:14px; }
+    .app { margin-top:12px; grid-template-columns:minmax(330px,386px) minmax(0,1fr); gap:18px; padding:18px; border-radius:6px; background:linear-gradient(145deg,#51504c 0%,#2c2c2a 3%,#20211f 58%,#171816 100%); }
+    .app::before,.app::after { display:none; }
+    .sidebar,.preview-shell { border-color:#0a0b0b; border-radius:8px; background:linear-gradient(135deg,#54534f 0%,#302f2d 4%,#20211f 50%,#171816 100%); box-shadow:inset 0 1px #949087,inset 0 -2px #050606,0 8px 18px #000a; }
+    .sidebar::before,.preview-shell::before { inset:8px; border-color:#c06412; opacity:.88; box-shadow:inset 0 0 18px #000b,0 0 7px rgba(255,121,8,.28); }
+    .controls { padding:27px 25px 26px; background:linear-gradient(90deg,rgba(255,255,255,.025),transparent 18%,transparent 82%,rgba(0,0,0,.14)); }
+    .controls::before { margin:-6px 0 16px; background:linear-gradient(180deg,#333331,#171817); }
+    .control-section { border-top-color:#090a0a; box-shadow:inset 0 1px rgba(155,150,140,.34); }
+    .control-section::before { background:linear-gradient(90deg,#0a0b0b,#5a554d 15%,#0a0b0b 42%,#5a554d 70%,#0a0b0b); height:1px; top:9px; box-shadow:none; }
+    .control { padding:7px 9px 9px; margin-bottom:12px; border:0; background:transparent; box-shadow:none; }
+    .control-head { margin-bottom:6px; }
+    .control-head label::before { width:3px; height:9px; margin-right:6px; }
+    input[type=range] { --fill:50%; height:22px; margin:0; padding:0; background:transparent; -webkit-appearance:none; appearance:none; }
+    input[type=range]::-webkit-slider-runnable-track { height:11px; border:1px solid #090a0a; border-radius:7px; background:linear-gradient(90deg,#6d2500 0%,#e57a0e 4%,#ffc257 calc(var(--fill) - 4px),#2e1304 var(--fill),#101112 calc(var(--fill) + 1px),#101112 100%); box-shadow:inset 0 2px 3px #000,inset 0 -1px #45413b,0 1px #999188; }
+    input[type=range]::-webkit-slider-thumb { width:28px; height:30px; margin-top:-11px; border:2px solid #272624; border-radius:7px; background:linear-gradient(90deg,#383735 0%,#8b8479 14%,#d4c8b5 30%,#4d4a46 48%,#d6c9b4 64%,#807a71 84%,#292927 100%); box-shadow:inset 1px 1px #fff5dd,inset -1px -2px #171716,0 2px 4px #000,0 0 0 1px #756e64; -webkit-appearance:none; }
+    input[type=range]::-moz-range-track { height:11px; border:1px solid #090a0a; border-radius:7px; background:#101112; box-shadow:inset 0 2px 3px #000; }
+    input[type=range]::-moz-range-progress { height:11px; border-radius:7px; background:linear-gradient(#ffc04e,#c95204); }
+    input[type=range]::-moz-range-thumb { width:25px; height:28px; border:2px solid #272624; border-radius:7px; background:linear-gradient(90deg,#383735,#d4c8b5 35%,#4d4a46 50%,#d6c9b4 65%,#292927); box-shadow:inset 1px 1px #fff5dd,0 2px 4px #000; }
+    .switch,.source-card { background:linear-gradient(145deg,#464542,#242523 55%,#141514); }
+    .preview-head { min-height:62px; background:linear-gradient(180deg,#54524e,#272725 55%,#171816); }
+    .preview-head::after { margin-left:auto; }
+    .stage { padding:30px; background:radial-gradient(ellipse at center,#34332f,#161715 72%); }
+    .canvas-wrap { border-radius:5px; }
+    @media (max-width:980px) { .topbar { grid-template-columns:1fr 1fr; gap:10px; padding:15px 25px; } .brand { grid-column:1 / -1; } .generator-select { grid-column:2; grid-row:2; } .upload-top { grid-column:1; grid-row:2; } .topbar::before,.topbar::after { display:none; } .app { grid-template-columns:1fr; } .sidebar { min-height:0; } }
+
+    /* V7 layout corrections: document-bound chassis and stable header composition */
+    body { position:relative; }
+    body::after { position:absolute; z-index:0; }
+    .topbar,.app { z-index:1; }
+    .topbar { grid-template-columns:minmax(260px,1fr) auto minmax(340px,1fr); padding:18px 38px; }
+    .topbar::before,.topbar::after { display:none; }
+    .upload-top { grid-column:1; grid-row:1; justify-self:start; min-width:278px; }
+    .brand { grid-column:2; grid-row:1; justify-self:center; text-align:center; }
+    .filter-picker { position:relative; z-index:1; grid-column:3; grid-row:1; justify-self:end; display:flex; align-items:center; gap:12px; width:min(100%, 520px); }
+    .filter-picker-label { flex:0 0 auto; color:#f6efe3; font:700 12px ui-monospace,Consolas,monospace; letter-spacing:.13em; text-transform:uppercase; text-shadow:0 1px 1px #000; }
+    .generator-select { width:100%; max-width:none; }
+    @media (max-width:980px) { .topbar { grid-template-columns:1fr 1fr; } .brand { grid-column:1 / -1; grid-row:1; } .upload-top { grid-column:1; grid-row:2; min-width:0; width:100%; } .filter-picker { grid-column:2; grid-row:2; width:100%; gap:8px; } .filter-picker-label { font-size:10px; letter-spacing:.09em; } }
+
+    /* V10: deep weapon-steel instrument surface */
+    :root { --amber:#ff941c; --amber-hi:#ffe2a2; --steel-edge:#8d8980; --steel-dark:#111212; }
+    body { padding:14px; background:radial-gradient(ellipse at 50% -20%,#77736b 0%,#3a3a37 20%,#161717 63%,#090a0a 100%); }
+    body::after { inset:14px; border:1px solid #a8a197; border-radius:18px; opacity:1; background:radial-gradient(circle at 20px 20px,#ece3d4 0 1.1px,#888278 1.3px 3.7px,#292a29 3.9px 6.8px,#070808 7.1px 9px,transparent 9.4px),radial-gradient(circle at calc(100% - 20px) 20px,#ece3d4 0 1.1px,#888278 1.3px 3.7px,#292a29 3.9px 6.8px,#070808 7.1px 9px,transparent 9.4px),radial-gradient(circle at 20px calc(100% - 20px),#ece3d4 0 1.1px,#888278 1.3px 3.7px,#292a29 3.9px 6.8px,#070808 7.1px 9px,transparent 9.4px),radial-gradient(circle at calc(100% - 20px) calc(100% - 20px),#ece3d4 0 1.1px,#888278 1.3px 3.7px,#292a29 3.9px 6.8px,#070808 7.1px 9px,transparent 9.4px); box-shadow:inset 0 1px #ebe2d4,inset 0 -2px #030303,0 0 0 5px #080909,0 0 0 7px #4a4842; }
+    .topbar { min-height:108px; padding:20px 42px; border:1px solid #050505; border-radius:13px 13px 7px 7px; background:linear-gradient(112deg,transparent 0 14%,rgba(255,255,255,.12) 14.07%,transparent 14.15% 57%,rgba(0,0,0,.33) 57.08%,transparent 57.16%),linear-gradient(180deg,#7a7974 0%,#4b4b47 4%,#252625 18%,#171818 63%,#292927 100%); box-shadow:inset 0 1px #dad1c3,inset 0 2px 0 #2c2c2a,inset 0 -2px #070707,0 10px 22px #000b; }
+    .topbar::before { display:block; left:50%; top:0; width:310px; height:8px; transform:translateX(-50%); border:1px solid #4b1700; border-top:0; border-radius:0 0 6px 6px; opacity:1; background:linear-gradient(90deg,#7b2800 0%,#f5770c 18%,#ffe05d 49%,#f5770c 82%,#7b2800); box-shadow:0 0 16px rgba(255,111,0,.9),inset 0 1px #fff2b0; }
+    .topbar::after { display:block; right:40px; top:16px; width:118px; height:18px; border:0; border-radius:0; opacity:.42; background:repeating-linear-gradient(90deg,#030404 0 6px,#7a766d 6px 8px,transparent 8px 13px); box-shadow:none; }
+    .brand { font-size:21px; letter-spacing:.09em; color:#fff5e4; text-shadow:0 2px 0 #080808,0 0 10px rgba(255,170,66,.22); }
+    .brand b { width:32px; height:32px; border:1px solid #ffd183; border-radius:3px; background:radial-gradient(circle at 31% 25%,#fff5cb 0 7%,#ffb835 17%,#a54404 48%,#1f1007 79%); box-shadow:inset 0 1px #fff9d6,inset 0 -2px #4a1900,0 0 14px #f6770a; }
+    .upload-top,.render-buttons button,.export-button { position:relative; overflow:hidden; border:1px solid #5f2600; color:#fff6e6; background:linear-gradient(180deg,#ffbd4d 0%,#e77b0f 11%,#8e3500 47%,#401300 80%,#250a00 100%); box-shadow:inset 0 1px #fff4c5,inset 0 3px 9px rgba(255,220,128,.24),inset 0 -3px 4px #180500,0 0 0 2px #1a0901,0 4px 8px #000b,0 0 12px rgba(255,113,0,.3); }
+    .upload-top::after,.render-buttons button::after,.export-button::after { content:""; position:absolute; inset:2px 7px auto; height:34%; border-radius:5px; background:linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,0)); pointer-events:none; }
+    .upload-top { min-height:60px; min-width:300px; font-size:13px; letter-spacing:.1em; }
+    .upload-top:hover,.render-buttons button:hover,.export-button:hover { transform:translateY(-1px); background:linear-gradient(180deg,#ffe095,#f68b14 14%,#a63f00 53%,#511700 100%); box-shadow:inset 0 1px #fff9dc,inset 0 -3px 4px #180500,0 0 0 2px #1a0901,0 6px 12px #000b,0 0 21px rgba(255,137,10,.72); }
+    .filter-picker { gap:14px; }
+    .filter-picker-label { padding:8px 0 8px 11px; border-left:3px solid #ff941c; color:#ffd68d; font-size:11px; text-shadow:0 0 8px rgba(255,143,15,.5); }
+    .generator-select { height:58px; border:1px solid #030404; border-radius:8px; color:#fff8e9; background:linear-gradient(180deg,#4c4c49 0%,#242525 7%,#101111 62%,#1c1d1c 100%); box-shadow:inset 0 1px #969188,inset 0 2px 0 #2c2d2c,inset 0 -2px #020202,0 0 0 2px #6e6a62,0 4px 8px #000a; }
+    .generator-select:focus { outline:1px solid #ffc260; box-shadow:inset 0 1px #fff4d1,0 0 0 2px #6e6a62,0 0 15px rgba(255,148,28,.56); }
+    .app { gap:22px; padding:21px; border:1px solid #060707; background:linear-gradient(135deg,#737069 0%,#383836 2%,#1b1c1b 48%,#31312e 100%); box-shadow:inset 0 1px #aaa398,inset 0 -2px #060606,0 12px 24px #000a; }
+    .sidebar,.preview-shell { border:1px solid #060707; background:linear-gradient(115deg,rgba(255,255,255,.07),transparent 8%,transparent 72%,rgba(0,0,0,.34)),linear-gradient(180deg,#5d5b56 0%,#333330 3%,#1c1d1c 60%,#111212 100%); box-shadow:inset 0 1px #b5afa3,inset 0 2px 0 #30302e,inset 0 -3px #050505,0 13px 20px #000b; }
+    .sidebar::before,.preview-shell::before { inset:10px; border-color:#a54d08; box-shadow:inset 0 0 18px #000c,0 0 10px rgba(255,130,8,.3); }
+    .controls { padding:31px 28px 30px; background:linear-gradient(100deg,rgba(255,255,255,.035),transparent 11%,transparent 72%,rgba(0,0,0,.24)),linear-gradient(135deg,transparent 0 37%,rgba(255,255,255,.035) 37.2%,transparent 37.5%); }
+    .controls::before { padding:10px 12px; color:#ffbd62; border:1px solid #080808; background:linear-gradient(180deg,#4a4945,#151616 58%,#080909); box-shadow:inset 0 1px #878177,inset 0 -2px #010101,0 2px 4px #000b; }
+    .source-card { border:1px solid #070808; border-radius:7px; background:linear-gradient(145deg,#65625c 0%,#2c2c2a 13%,#161717 100%); box-shadow:inset 0 1px #9d978d,inset 0 -3px #080808,0 4px 8px #0008; }
+    .control-section { padding:23px 0 17px; border-top:0; box-shadow:none; }
+    .control-section::before { top:8px; height:2px; opacity:1; background:linear-gradient(90deg,#090a0a,#807a70 18%,#171716 45%,#807a70 78%,#090a0a); box-shadow:0 1px #030303; }
+    .control-section h2 { padding-left:2px; color:#fff0d8; text-shadow:0 2px #080808; }
+    .control { padding:7px 12px 12px; border-radius:6px; background:linear-gradient(90deg,rgba(255,255,255,.035),transparent 20%,rgba(0,0,0,.15)); }
+    .control-head { margin-bottom:8px; } .control-head label { font-size:13px; letter-spacing:.01em; }
+    output { color:#ffb13e; text-shadow:0 0 8px rgba(255,145,16,.65); }
+    input[type=range] { height:28px; }
+    input[type=range]::-webkit-slider-runnable-track { height:13px; border:2px solid #080909; border-radius:8px; background:linear-gradient(90deg,#5a1f00 0%,#d65b04 5%,#ffb939 calc(var(--fill) - 5px),#9c3500 var(--fill),#111212 calc(var(--fill) + 1px),#090a0a 100%); box-shadow:inset 0 2px 5px #000,inset 0 -1px #555048,0 1px #a9a195; }
+    input[type=range]::-webkit-slider-thumb { width:31px; height:34px; margin-top:-12px; border:2px solid #292827; border-radius:7px; background:linear-gradient(90deg,#242525 0%,#777168 12%,#d9cebb 27%,#fcf0d8 39%,#625f59 51%,#efe2ca 63%,#928b80 80%,#292927 100%); box-shadow:inset 1px 1px #fff9e9,inset -1px -2px #161616,0 2px 0 #0a0a0a,0 4px 7px #000d,0 0 0 1px #8a8175; }
+    .segmented { padding:4px; border-radius:8px; background:linear-gradient(180deg,#090a0a,#2c2d2c); box-shadow:inset 0 2px 5px #000,0 1px #928c80; }
+    .segmented button { min-height:38px; border:1px solid transparent; border-radius:5px; color:#dcd4c8; background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.05)); }
+    .segmented button.active { border-color:#8a3900; background:linear-gradient(180deg,#ffad37 0%,#aa4705 22%,#521b00 72%,#2a0b00); box-shadow:inset 0 1px #ffe8b0,inset 0 -2px #290900,0 0 9px rgba(255,124,6,.5); }
+    .switch { border-radius:7px; background:linear-gradient(145deg,#5a5853,#2b2c2a 46%,#121313); box-shadow:inset 0 1px #9e978b,inset 0 -3px #060707,0 3px 6px #0009; }
+    .render-buttons { gap:11px; } .render-buttons button,.export-button { min-height:50px; font-size:11px; letter-spacing:.09em; }
+    .render-buttons button:not(:last-child) { border-color:#1a1a19; background:linear-gradient(180deg,#71706b,#3c3c39 45%,#151616 58%,#282927); color:#f6eddf; }
+    .export-area { background:linear-gradient(145deg,#5b5954,#2b2c2a 36%,#121313); box-shadow:inset 0 1px #9c958a,inset 0 -2px #050505; }
+    .preview-head { min-height:72px; border-bottom:1px solid #060707; background:linear-gradient(180deg,#6d6a64 0%,#3b3b38 25%,#161717 78%,#292a28); box-shadow:inset 0 1px #bbb3a6,inset 0 -2px #070707; }
+    .preview-head::after { color:#ffc464; border-color:#8d450e; background:linear-gradient(#38210d,#130d08); box-shadow:inset 0 1px #744719,0 0 7px rgba(255,135,15,.22); }
+    .stage { padding:38px; background:radial-gradient(ellipse at 50% 0%,#4c4a45,#242523 36%,#101111 88%); }
+    .canvas-wrap { border:2px solid #070808; border-radius:7px; box-shadow:inset 0 0 0 2px #968f83,inset 0 0 0 5px #111212,0 16px 28px #000d; }
+    @media (max-width:980px) { .topbar { padding:18px 24px; } .topbar::after { display:none; } .upload-top { min-width:0; } .filter-picker { gap:8px; } .filter-picker-label { padding-left:7px; } }
+
+    /* V11: clean brushed panels and tactile press feedback */
+    .topbar { background:linear-gradient(180deg,#7a7974 0%,#4b4b47 4%,#252625 18%,#171818 63%,#292927 100%); }
+    .app { background:linear-gradient(180deg,#77736b 0%,#3b3b38 3%,#1d1e1d 46%,#2b2c2a 100%); }
+    .sidebar,.preview-shell { background:linear-gradient(180deg,#5d5b56 0%,#333330 3%,#1c1d1c 60%,#111212 100%); }
+    .controls { background:linear-gradient(90deg,rgba(255,255,255,.025),transparent 18%,transparent 82%,rgba(0,0,0,.16)); }
+    .stage { background:radial-gradient(ellipse at 50% 0%,#4c4a45,#242523 36%,#101111 88%); }
+    button,.upload-top { transition:transform 85ms ease, box-shadow 85ms ease, filter 85ms ease, background 120ms ease; }
+    .upload-top:active,.render-buttons button:active,.export-button:active { transform:translateY(3px); filter:saturate(.9) brightness(.83); box-shadow:inset 0 3px 8px #240900,inset 0 1px 1px rgba(255,231,169,.22),0 1px 1px #000,0 0 0 2px #180700 !important; }
+    .segmented button:active { transform:translateY(2px); box-shadow:inset 0 3px 7px rgba(0,0,0,.75),0 1px #070707 !important; }
+    .segmented button.active:active { background:linear-gradient(180deg,#a34303 0%,#5a1b00 44%,#230800 100%); }
+
+    /* V12: inset control wells and machined section seams */
+    .control { position:relative; overflow:visible; padding:10px 14px 13px; border:1px solid #090a0a; border-radius:8px; background:linear-gradient(180deg,#2d2e2d 0%,#202120 100%); box-shadow:inset 0 1px rgba(255,255,255,.09),inset 0 -2px 5px rgba(0,0,0,.72),0 1px rgba(143,138,128,.14); }
+    .control::before { content:""; position:absolute; inset:1px; z-index:0; pointer-events:none; border:1px solid rgba(124,120,112,.12); border-radius:6px; box-shadow:inset 0 1px rgba(255,255,255,.035); }
+    .control > * { position:relative; z-index:1; }
+    .control-section::before { left:1px; right:1px; top:8px; height:2px; border:0; background:linear-gradient(90deg,#141514 0%,#777269 18%,#aaa296 50%,#777269 82%,#141514 100%); box-shadow:0 1px #050505,0 2px rgba(255,255,255,.1); }
+    /* V15: readable titles for every generator, including long Russian names. */
+    #filterTitle {
+      font-family:"Segoe UI",Arial,Helvetica,sans-serif;
+      font-weight:500;
+      font-size:24px;
+      line-height:1.3;
+      letter-spacing:0;
+      color:#ece9e3;
+      text-shadow:none;
+      overflow-wrap:anywhere;
+    }
+
+    /* V17: keep the complete preview visible beside long parameter lists. */
+    .preview-shell {
+      position:sticky;
+      top:12px;
+      align-self:start;
+      height:var(--preview-height, calc(100vh - 24px));
+      min-height:0;
+      overflow:hidden;
+    }
+    .preview-head { flex:0 0 auto; flex-wrap:wrap; gap:8px 12px; min-height:62px; padding:12px 24px; }
+    #status { min-width:0; overflow-wrap:anywhere; }
+    #imageInfo { white-space:normal; }
+    .stage {
+      grid-template-rows:minmax(0,1fr);
+      align-content:stretch;
+      align-items:stretch;
+      padding:clamp(10px,1.1vw,18px);
+      overflow:hidden;
+    }
+    .canvas-wrap { width:100%; height:100%; min-height:0; max-height:100%; overflow:hidden; }
+    #outputSvg { width:100%; height:100%; min-height:0; max-height:100%; }
+    .empty { max-height:100%; overflow:auto; padding:18px; }
+    @media (max-width:980px) {
+      /* On a narrow screen put the pinned image above the parameter column. */
+      .preview-shell { grid-row:1; top:0; z-index:10; height:38vh; height:38dvh; min-height:0; }
+      .sidebar { grid-row:2; }
+      .preview-head { min-height:38px; padding:7px 16px; gap:4px 8px; }
+      .preview-head::after { display:none; }
+      #status,#imageInfo { font-size:11px; }
+      .stage { padding:10px; }
+      .controls input,.controls select,.controls button,.controls textarea,.export-button {
+        scroll-margin-top:calc(38vh + 16px);
+        scroll-margin-top:calc(38dvh + 16px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">LINEWORKS <b>LW</b></div>
+    <label class="upload-top" for="fileInput" title="Загрузить JPG, PNG или WebP">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 16V3m0 0 5 5m-5-5L7 8M4 15v5h16v-5"/></svg> Загрузить изображение
+    </label>
+    <input id="fileInput" class="hidden" type="file" accept="image/png,image/jpeg,image/webp" />
+    <div class="filter-picker">
+      <span class="filter-picker-label">Filters:</span>
+      <select id="generatorSelect" class="generator-select" aria-label="Выбор генератора">
+        <option value="lines" selected>01 / Variable Width Lines</option>
+        <option value="dots">02 / Chaos Dots</option>
+        <option value="oldpaper">03 / Old Paper</option>
+        <option value="waves">04 / Wave Interference</option>
+        <option value="textlight">05 / Text to Light</option>
+        <option value="contour">06 / Contour Trace</option>
+        <option value="hatch">07 / Crosshatch Engraving</option>
+        <option value="crystal">08 / Crystal Mosaic</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="app">
+    <aside class="sidebar">
+      <div class="controls">
+        <p class="eyebrow" id="filterNumber">Фильтр 01</p>
+        <h1 id="filterTitle">Линии переменной ширины</h1>
+        <div class="source-card"><strong id="sourceName">Источник не выбран</strong><small>Перетащите изображение в рабочую область или нажмите «Загрузить изображение».</small></div>
+        <div id="lineControls">
+        <section class="control-section">
+          <h2>Направление и сетка</h2>
+          <div class="segmented" id="lineModeButtons"><button class="active" data-line-mode="linear">Линии</button><button data-line-mode="radial">Radial</button></div>
+          <div class="segmented" id="orientationButtons"><button class="active" data-orientation="vertical">Вертикально</button><button data-orientation="horizontal">Горизонтально</button></div>
+          <div class="control"><div class="control-head"><label for="lineAngle">Угол линий</label><output data-output="lineAngle"></output></div><input id="lineAngle" data-key="lineAngle" type="range" min="0" max="180" step="1" value="90"></div>
+          <div class="control"><div class="control-head"><label for="spacing">Шаг линий</label><output data-output="spacing"></output></div><input id="spacing" data-key="spacing" type="range" min="4" max="160" step="1" value="28"></div>
+          <div class="control"><div class="control-head"><label for="phase">Сдвиг сетки</label><output data-output="phase"></output></div><input id="phase" data-key="phase" type="range" min="0" max="1" step="0.01" value="0.4"></div>
+          <div id="lineRadialExtras" class="hidden">
+            <p class="filter-description">Центр можно вынести за край изображения, чтобы кольца входили в кадр извне.</p>
+            <div class="control"><div class="control-head"><label for="radialCenterXInline">Центр X</label><output data-output="radialCenterX"></output></div><input id="radialCenterXInline" data-key="radialCenterX" type="range" min="-0.2" max="1.2" step="0.01" value="0.5"></div>
+            <div class="control"><div class="control-head"><label for="radialCenterYInline">Центр Y</label><output data-output="radialCenterY"></output></div><input id="radialCenterYInline" data-key="radialCenterY" type="range" min="-0.2" max="1.2" step="0.01" value="0.5"></div>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <h2>Ширина и тон</h2>
+          <div class="control"><div class="control-head"><label for="minWidth">Минимальная ширина</label><output data-output="minWidth"></output></div><input id="minWidth" data-key="minWidth" type="range" min="0" max="80" step="0.1" value="2.5"></div>
+          <div class="control"><div class="control-head"><label for="maxWidth">Максимальная ширина</label><output data-output="maxWidth"></output></div><input id="maxWidth" data-key="maxWidth" type="range" min="0" max="120" step="0.1" value="23"></div>
+          <div class="control"><div class="control-head"><label for="gamma">Гамма</label><output data-output="gamma"></output></div><input id="gamma" data-key="gamma" type="range" min="0.25" max="4" step="0.05" value="1.6"></div>
+          <div class="control"><div class="control-head"><label for="blackPoint">Чёрная точка</label><output data-output="blackPoint"></output></div><input id="blackPoint" data-key="blackPoint" type="range" min="0" max="0.95" step="0.01" value="0"></div>
+          <div class="control"><div class="control-head"><label for="whitePoint">Белая точка</label><output data-output="whitePoint"></output></div><input id="whitePoint" data-key="whitePoint" type="range" min="0.05" max="1" step="0.01" value="1"></div>
+          <label class="switch">Инвертировать тон <input id="invert" type="checkbox"></label>
+        </section>
+
+        <section class="control-section">
+          <h2>Сглаживание и Preview</h2>
+          <div class="control"><div class="control-head"><label for="windowPx">Поперечное окно</label><output data-output="windowPx"></output></div><input id="windowPx" data-key="windowPx" type="range" min="1" max="41" step="2" value="5"></div>
+          <div class="control"><div class="control-head"><label for="smoothPx">Продольное сглаживание</label><output data-output="smoothPx"></output></div><input id="smoothPx" data-key="smoothPx" type="range" min="0" max="48" step="1" value="9"></div>
+          <div class="control"><div class="control-head"><label for="sampleStepPx">Детальность линии</label><output data-output="sampleStepPx"></output></div><input id="sampleStepPx" data-key="sampleStepPx" type="range" min="1" max="12" step="1" value="2"></div>
+          <div class="control"><div class="control-head"><label for="previewFactor">Ускорение preview</label><output data-output="previewFactor"></output></div><input id="previewFactor" data-key="previewFactor" type="range" min="1" max="8" step="1" value="4"></div>
+          <div class="render-buttons"><button id="previewBtn">Обновить preview</button><button id="finalBtn">Точный Final</button></div>
+        </section>
+
+        <section class="control-section">
+          <h2>Цвет</h2>
+          <div class="color-row"><label>Заливка<input id="fillColor" type="color" value="#101010"></label><label>Фон<input id="backgroundColor" type="color" value="#ffffff"></label></div>
+        </section>
+        </div>
+
+        <div id="dotsControls" class="hidden">
+          <p class="filter-description">Точки живут на регулярной сетке, но их положение и размер слегка меняются. Тёмные области исходника становятся плотнее, а контуры получают дополнительный акцент.</p>
+          <section class="control-section">
+            <h2>Сетка и точки</h2>
+            <div class="control"><div class="control-head"><label for="dotSpacing">Шаг сетки</label><output data-dot-output="spacing"></output></div><input id="dotSpacing" data-dot-key="spacing" type="range" min="5" max="60" step="1" value="20"></div>
+            <div class="control"><div class="control-head"><label for="dotRadius">Размер точки</label><output data-dot-output="radius"></output></div><input id="dotRadius" data-dot-key="radius" type="range" min="0.4" max="12" step="0.1" value="3.7"></div>
+            <div class="control"><div class="control-head"><label for="dotVariation">Вариация размера</label><output data-dot-output="variation"></output></div><input id="dotVariation" data-dot-key="variation" type="range" min="0" max="0.8" step="0.01" value="0.18"></div>
+            <div class="control"><div class="control-head"><label for="dotJitter">Хаос позиции</label><output data-dot-output="jitter"></output></div><input id="dotJitter" data-dot-key="jitter" type="range" min="0" max="0.46" step="0.01" value="0.24"></div>
+          </section>
+          <section class="control-section">
+            <h2>Тональность и детали</h2>
+            <div class="control"><div class="control-head"><label for="dotDensity">Плотность</label><output data-dot-output="density"></output></div><input id="dotDensity" data-dot-key="density" type="range" min="0.05" max="1" step="0.01" value="0.78"></div>
+            <div class="control"><div class="control-head"><label for="dotGamma">Контраст</label><output data-dot-output="gamma"></output></div><input id="dotGamma" data-dot-key="gamma" type="range" min="0.25" max="4" step="0.05" value="1.25"></div>
+            <div class="control"><div class="control-head"><label for="dotBlackPoint">Чёрная точка</label><output data-dot-output="blackPoint"></output></div><input id="dotBlackPoint" data-dot-key="blackPoint" type="range" min="0" max="0.95" step="0.01" value="0"></div>
+            <div class="control"><div class="control-head"><label for="dotWhitePoint">Белая точка</label><output data-dot-output="whitePoint"></output></div><input id="dotWhitePoint" data-dot-key="whitePoint" type="range" min="0.05" max="1" step="0.01" value="1"></div>
+            <div class="control"><div class="control-head"><label for="edgeBoost">Акцент контуров</label><output data-dot-output="edgeBoost"></output></div><input id="edgeBoost" data-dot-key="edgeBoost" type="range" min="0" max="1" step="0.01" value="0.38"></div>
+            <div class="control"><div class="control-head"><label for="dotNoise">Органичность плотности</label><output data-dot-output="noise"></output></div><input id="dotNoise" data-dot-key="noise" type="range" min="0" max="0.5" step="0.01" value="0.12"></div>
+            <label class="switch">Инвертировать тон <input id="dotInvert" type="checkbox"></label>
+          </section>
+          <section class="control-section">
+            <h2>Поле деформации</h2>
+            <div class="control"><div class="control-head"><label for="dotFlowMode">Режим поля</label><output>Меняет траектории точек</output></div><select id="dotFlowMode"><option value="swirl" selected>Вихрь / Swirl</option><option value="noise">Шумовое течение</option><option value="none">Без деформации</option></select></div>
+            <div class="control"><div class="control-head"><label for="dotSwirlStrength">Сила закручивания</label><output data-dot-output="swirlStrength"></output></div><input id="dotSwirlStrength" data-dot-key="swirlStrength" type="range" min="0" max="720" step="5" value="230"></div>
+            <div class="control"><div class="control-head"><label for="dotSwirlRadius">Радиус вихря</label><output data-dot-output="swirlRadius"></output></div><input id="dotSwirlRadius" data-dot-key="swirlRadius" type="range" min="0.1" max="1.5" step="0.02" value="0.55"></div>
+            <div class="control"><div class="control-head"><label for="dotCenterX">Центр X</label><output data-dot-output="centerX"></output></div><input id="dotCenterX" data-dot-key="centerX" type="range" min="-0.2" max="1.2" step="0.01" value="0.5"></div>
+            <div class="control"><div class="control-head"><label for="dotCenterY">Центр Y</label><output data-dot-output="centerY"></output></div><input id="dotCenterY" data-dot-key="centerY" type="range" min="-0.2" max="1.2" step="0.01" value="0.42"></div>
+            <div class="control"><div class="control-head"><label for="dotNoiseScale">Масштаб шума</label><output data-dot-output="noiseScale"></output></div><input id="dotNoiseScale" data-dot-key="noiseScale" type="range" min="30" max="600" step="1" value="160"></div>
+            <div class="control"><div class="control-head"><label for="dotFlowStrength">Сила шумового потока</label><output data-dot-output="flowStrength"></output></div><input id="dotFlowStrength" data-dot-key="flowStrength" type="range" min="0" max="160" step="1" value="28"></div>
+            <div class="control"><div class="control-head"><label for="dotOverscan">Запас полотна за краем</label><output data-dot-output="overscan"></output></div><input id="dotOverscan" data-dot-key="overscan" type="range" min="0" max="1.5" step="0.05" value="0.75"></div>
+          </section>
+          <section class="control-section">
+            <h2>Повторяемость и цвет</h2>
+            <div class="control"><div class="control-head"><label for="dotSeed">Seed хаоса</label><output>Один и тот же seed даёт тот же рисунок</output></div><input id="dotSeed" type="number" min="0" max="999999" step="1" value="1108"></div>
+            <div class="control"><div class="control-head"><label for="dotPreviewFactor">Ускорение preview</label><output data-dot-output="previewFactor"></output></div><input id="dotPreviewFactor" data-dot-key="previewFactor" type="range" min="1" max="4" step="1" value="2"></div>
+            <div class="color-row"><label>Точки<input id="dotFillColor" type="color" value="#ffffff"></label><label>Фон<input id="dotBackgroundColor" type="color" value="#050505"></label></div>
+          </section>
+        </div>
+
+        <div id="radialControls" class="hidden">
+          <p class="filter-description">Замкнутые кольца имеют постоянный радиальный ритм, а их ширина меняется по яркости изображения. Центр можно задать ниже или щёлкнуть по области предпросмотра.</p>
+          <section class="control-section">
+            <h2>Центр волн</h2>
+            <div class="control"><div class="control-head"><label for="radialCenterX">Позиция X</label><output data-radial-output="centerX"></output></div><input id="radialCenterX" data-radial-key="centerX" type="range" min="0" max="1" step="0.01" value="0.5"></div>
+            <div class="control"><div class="control-head"><label for="radialCenterY">Позиция Y</label><output data-radial-output="centerY"></output></div><input id="radialCenterY" data-radial-key="centerY" type="range" min="0" max="1" step="0.01" value="0.5"></div>
+            <div class="control"><div class="control-head"><label for="radialPhase">Сдвиг первого кольца</label><output data-radial-output="phase"></output></div><input id="radialPhase" data-radial-key="phase" type="range" min="0" max="1" step="0.01" value="0.15"></div>
+          </section>
+          <section class="control-section">
+            <h2>Ритм и ширина</h2>
+            <div class="control"><div class="control-head"><label for="radialSpacing">Шаг колец</label><output data-radial-output="spacing"></output></div><input id="radialSpacing" data-radial-key="spacing" type="range" min="4" max="100" step="1" value="24"></div>
+            <div class="control"><div class="control-head"><label for="radialMinWidth">Минимальная ширина</label><output data-radial-output="minWidth"></output></div><input id="radialMinWidth" data-radial-key="minWidth" type="range" min="0" max="80" step="0.1" value="2.4"></div>
+            <div class="control"><div class="control-head"><label for="radialMaxWidth">Максимальная ширина</label><output data-radial-output="maxWidth"></output></div><input id="radialMaxWidth" data-radial-key="maxWidth" type="range" min="0" max="100" step="0.1" value="18"></div>
+            <div class="control"><div class="control-head"><label for="radialGamma">Гамма</label><output data-radial-output="gamma"></output></div><input id="radialGamma" data-radial-key="gamma" type="range" min="0.25" max="4" step="0.05" value="1.6"></div>
+          </section>
+          <section class="control-section">
+            <h2>Тон и гладкость</h2>
+            <div class="control"><div class="control-head"><label for="radialBlackPoint">Чёрная точка</label><output data-radial-output="blackPoint"></output></div><input id="radialBlackPoint" data-radial-key="blackPoint" type="range" min="0" max="0.95" step="0.01" value="0"></div>
+            <div class="control"><div class="control-head"><label for="radialWhitePoint">Белая точка</label><output data-radial-output="whitePoint"></output></div><input id="radialWhitePoint" data-radial-key="whitePoint" type="range" min="0.05" max="1" step="0.01" value="1"></div>
+            <div class="control"><div class="control-head"><label for="radialSmoothPx">Сглаживание по кольцу</label><output data-radial-output="smoothPx"></output></div><input id="radialSmoothPx" data-radial-key="smoothPx" type="range" min="0" max="48" step="1" value="8"></div>
+            <div class="control"><div class="control-head"><label for="radialSampleStep">Детальность кольца</label><output data-radial-output="sampleStepPx"></output></div><input id="radialSampleStep" data-radial-key="sampleStepPx" type="range" min="1" max="16" step="1" value="3"></div>
+            <label class="switch">Инвертировать тон <input id="radialInvert" type="checkbox"></label>
+          </section>
+          <section class="control-section">
+            <h2>Preview и цвет</h2>
+            <div class="control"><div class="control-head"><label for="radialPreviewFactor">Ускорение preview</label><output data-radial-output="previewFactor"></output></div><input id="radialPreviewFactor" data-radial-key="previewFactor" type="range" min="1" max="5" step="1" value="3"></div>
+            <div class="color-row"><label>Заливка<input id="radialFillColor" type="color" value="#101010"></label><label>Фон<input id="radialBackgroundColor" type="color" value="#ffffff"></label></div>
+          </section>
+        </div>
+
+        <div id="oldPaperControls" class="hidden">
+          <p class="filter-description">Газетный AM-растр: точки стоят на повёрнутой печатной сетке, а их площадь передаёт тон изображения. Небольшие погрешности делают оттиск менее цифровым.</p>
+          <section class="control-section">
+            <h2>Печатная сетка</h2>
+            <div class="control"><div class="control-head"><label for="paperSpacing">Частота растра</label><output data-paper-output="spacing"></output></div><input id="paperSpacing" data-paper-key="spacing" type="range" min="4" max="60" step="1" value="12"></div>
+            <div class="control"><div class="control-head"><label for="paperAngle">Угол печати</label><output data-paper-output="angle"></output></div><input id="paperAngle" data-paper-key="angle" type="range" min="0" max="90" step="1" value="45"></div>
+            <div class="control"><div class="control-head"><label for="paperMinRadius">Минимальная точка</label><output data-paper-output="minRadius"></output></div><input id="paperMinRadius" data-paper-key="minRadius" type="range" min="0" max="5" step="0.1" value="0"></div>
+            <div class="control"><div class="control-head"><label for="paperMaxRadius">Максимальная точка</label><output data-paper-output="maxRadius"></output></div><input id="paperMaxRadius" data-paper-key="maxRadius" type="range" min="1" max="18" step="0.1" value="5.5"></div>
+            <div class="control"><div class="control-head"><label for="paperShape">Форма точки</label><output>Классика - круг</output></div><select id="paperShape"><option value="circle" selected>Круглая</option><option value="square">Квадратная</option><option value="diamond">Ромб</option></select></div>
+          </section>
+          <section class="control-section">
+            <h2>Тон и краска</h2>
+            <div class="control"><div class="control-head"><label for="paperGamma">Контраст</label><output data-paper-output="gamma"></output></div><input id="paperGamma" data-paper-key="gamma" type="range" min="0.25" max="4" step="0.05" value="1.25"></div>
+            <div class="control"><div class="control-head"><label for="paperBlackPoint">Чёрная точка</label><output data-paper-output="blackPoint"></output></div><input id="paperBlackPoint" data-paper-key="blackPoint" type="range" min="0" max="0.95" step="0.01" value="0"></div>
+            <div class="control"><div class="control-head"><label for="paperWhitePoint">Белая точка</label><output data-paper-output="whitePoint"></output></div><input id="paperWhitePoint" data-paper-key="whitePoint" type="range" min="0.05" max="1" step="0.01" value="1"></div>
+            <div class="control"><div class="control-head"><label for="inkSpread">Расплывание краски</label><output data-paper-output="inkSpread"></output></div><input id="inkSpread" data-paper-key="inkSpread" type="range" min="-1" max="2" step="0.05" value="0.2"></div>
+            <label class="switch">Инвертировать тон <input id="paperInvert" type="checkbox"></label>
+          </section>
+          <section class="control-section">
+            <h2>Старение оттиска</h2>
+            <div class="control"><div class="control-head"><label for="paperGrain">Зерно бумаги</label><output data-paper-output="grain"></output></div><input id="paperGrain" data-paper-key="grain" type="range" min="0" max="0.6" step="0.01" value="0.12"></div>
+            <div class="control"><div class="control-head"><label for="paperJitter">Смещение точки</label><output data-paper-output="jitter"></output></div><input id="paperJitter" data-paper-key="jitter" type="range" min="0" max="0.35" step="0.01" value="0.04"></div>
+            <div class="control"><div class="control-head"><label for="paperSeed">Seed оттиска</label><output>Повторяемый рисунок</output></div><input id="paperSeed" type="number" min="0" max="999999" step="1" value="1926"></div>
+            <div class="control"><div class="control-head"><label for="paperPreviewFactor">Ускорение preview</label><output data-paper-output="previewFactor"></output></div><input id="paperPreviewFactor" data-paper-key="previewFactor" type="range" min="1" max="4" step="1" value="2"></div>
+            <div class="color-row"><label>Чернила<input id="paperInkColor" type="color" value="#1c1814"></label><label>Бумага<input id="paperBackgroundColor" type="color" value="#f2ead8"></label></div>
+          </section>
+        </div>
+
+        <div id="waveControls" class="hidden">
+          <p class="filter-description">Система параллельных лент превращается в волны. Тёмные участки усиливают изгиб и толщину, поэтому изображение читается как живая оптическая интерференция.</p>
+          <section class="control-section">
+            <h2>Направление и ритм</h2>
+            <div class="control"><div class="control-head"><label for="waveAngle">Угол волн</label><output data-wave-output="angle"></output></div><input id="waveAngle" data-wave-key="angle" type="range" min="0" max="180" step="1" value="0"></div>
+            <div class="control"><div class="control-head"><label for="waveSpacing">Шаг лент</label><output data-wave-output="spacing"></output></div><input id="waveSpacing" data-wave-key="spacing" type="range" min="5" max="100" step="1" value="26"></div>
+            <div class="control"><div class="control-head"><label for="waveLength">Длина волны</label><output data-wave-output="wavelength"></output></div><input id="waveLength" data-wave-key="wavelength" type="range" min="12" max="360" step="1" value="92"></div>
+            <div class="control"><div class="control-head"><label for="wavePhase">Фаза</label><output data-wave-output="phase"></output></div><input id="wavePhase" data-wave-key="phase" type="range" min="0" max="360" step="1" value="0"></div>
+          </section>
+          <section class="control-section">
+            <h2>Интерференция</h2>
+            <div class="control"><div class="control-head"><label for="waveAmplitude">Амплитуда</label><output data-wave-output="amplitude"></output></div><input id="waveAmplitude" data-wave-key="amplitude" type="range" min="0" max="36" step="0.5" value="9"></div>
+            <div class="control"><div class="control-head"><label for="waveImageInfluence">Влияние тона на толщину</label><output data-wave-output="imageInfluence"></output></div><input id="waveImageInfluence" data-wave-key="imageInfluence" type="range" min="0" max="1" step="0.01" value="0.9"></div>
+            <div class="control"><div class="control-head"><label for="waveInterference">Вторичная волна</label><output data-wave-output="interference"></output></div><input id="waveInterference" data-wave-key="interference" type="range" min="0" max="1" step="0.01" value="0.38"></div>
+            <div class="control"><div class="control-head"><label for="waveMinWidth">Мин. ширина</label><output data-wave-output="minWidth"></output></div><input id="waveMinWidth" data-wave-key="minWidth" type="range" min="0" max="50" step="0.1" value="1.8"></div>
+            <div class="control"><div class="control-head"><label for="waveMaxWidth">Макс. ширина</label><output data-wave-output="maxWidth"></output></div><input id="waveMaxWidth" data-wave-key="maxWidth" type="range" min="0" max="80" step="0.1" value="17"></div>
+          </section>
+          <section class="control-section">
+            <h2>Математическое поле</h2>
+            <div class="control"><div class="control-head"><label for="waveNoiseType">Тип поля</label><output>Направление траекторий</output></div><select id="waveNoiseType"><option value="perlin" selected>Perlin Flow</option><option value="ridged">Ridged Folds</option><option value="turbulence">Turbulence</option></select></div>
+            <div class="control"><div class="control-head"><label for="waveNoiseStrength">Сила деформации</label><output data-wave-output="noiseStrength"></output></div><input id="waveNoiseStrength" data-wave-key="noiseStrength" type="range" min="0" max="150" step="1" value="34"></div>
+            <div class="control"><div class="control-head"><label for="waveNoiseScale">Масштаб шума</label><output data-wave-output="noiseScale"></output></div><input id="waveNoiseScale" data-wave-key="noiseScale" type="range" min="20" max="600" step="1" value="170"></div>
+            <div class="control"><div class="control-head"><label for="waveNoiseOctaves">Детализация поля</label><output data-wave-output="noiseOctaves"></output></div><input id="waveNoiseOctaves" data-wave-key="noiseOctaves" type="range" min="1" max="5" step="1" value="3"></div>
+            <div class="control"><div class="control-head"><label for="waveNoiseSeed">Seed поля</label><output>Новый рисунок траекторий</output></div><input id="waveNoiseSeed" type="number" min="0" max="999999" step="1" value="4821"></div>
+          </section>
+          <section class="control-section">
+            <h2>Тон и качество</h2>
+            <div class="control"><div class="control-head"><label for="waveGamma">Контраст</label><output data-wave-output="gamma"></output></div><input id="waveGamma" data-wave-key="gamma" type="range" min="0.25" max="4" step="0.05" value="1.45"></div>
+            <div class="control"><div class="control-head"><label for="waveBlackPoint">Чёрная точка</label><output data-wave-output="blackPoint"></output></div><input id="waveBlackPoint" data-wave-key="blackPoint" type="range" min="0" max="0.95" step="0.01" value="0"></div>
+            <div class="control"><div class="control-head"><label for="waveWhitePoint">Белая точка</label><output data-wave-output="whitePoint"></output></div><input id="waveWhitePoint" data-wave-key="whitePoint" type="range" min="0.05" max="1" step="0.01" value="1"></div>
+            <div class="control"><div class="control-head"><label for="waveSmoothPx">Сглаживание</label><output data-wave-output="smoothPx"></output></div><input id="waveSmoothPx" data-wave-key="smoothPx" type="range" min="0" max="40" step="1" value="6"></div>
+            <div class="control"><div class="control-head"><label for="wavePreviewFactor">Ускорение preview</label><output data-wave-output="previewFactor"></output></div><input id="wavePreviewFactor" data-wave-key="previewFactor" type="range" min="1" max="5" step="1" value="3"></div>
+            <label class="switch">Инвертировать тон <input id="waveInvert" type="checkbox"></label>
+            <div class="color-row" style="margin-top:13px"><label>Ленты<input id="waveFillColor" type="color" value="#17172c"></label><label>Фон<input id="waveBackgroundColor" type="color" value="#f1eddf"></label></div>
+          </section>
+        </div>
+
+        <div id="textLightControls" class="hidden">
+          <p class="filter-description">Векторные буквы повторяются по всему полю. Их выбор, размер и прозрачность подчиняются тону фотографии, поэтому изображение проявляется из текста.</p>
+          <section class="control-section">
+            <h2>Текстовый источник</h2>
+            <div class="control"><div class="control-head"><label for="textLightMode">Режим букв</label><output>Фраза или палитра</output></div><select id="textLightMode"><option value="repeat" selected>Повторяющаяся фраза</option><option value="palette">Набор символов</option></select></div>
+            <div class="control"><div class="control-head"><label for="textLightContent">Повторяемый текст</label><output>Любой текст</output></div><textarea id="textLightContent" rows="3">TEXT TO LIGHT · </textarea></div>
+            <div class="control"><div class="control-head"><label for="textLightGlyphs">Символьная палитра</label><output>От светлого к плотному</output></div><input id="textLightGlyphs" type="text" value=" .:-=+*#%@"></div>
+          </section>
+          <section class="control-section">
+            <h2>Типографика</h2>
+            <div class="control"><div class="control-head"><label for="textFontSize">Размер символа</label><output data-text-output="fontSize"></output></div><input id="textFontSize" data-text-key="fontSize" type="range" min="5" max="48" step="1" value="15"></div>
+            <div class="control"><div class="control-head"><label for="textLineHeight">Шаг строк</label><output data-text-output="lineHeight"></output></div><input id="textLineHeight" data-text-key="lineHeight" type="range" min="0.7" max="2.4" step="0.05" value="1"></div>
+            <div class="control"><div class="control-head"><label for="textTracking">Трекинг</label><output data-text-output="tracking"></output></div><input id="textTracking" data-text-key="tracking" type="range" min="-0.2" max="1.2" step="0.05" value="0.12"></div>
+            <div class="control"><div class="control-head"><label for="textAngle">Угол текста</label><output data-text-output="angle"></output></div><input id="textAngle" data-text-key="angle" type="range" min="-45" max="45" step="1" value="0"></div>
+            <div class="control"><div class="control-head"><label for="textWeight">Насыщенность шрифта</label><output data-text-output="weight"></output></div><input id="textWeight" data-text-key="weight" type="range" min="100" max="900" step="100" value="700"></div>
+          </section>
+          <section class="control-section">
+            <h2>Свет и изображение</h2>
+            <div class="control"><div class="control-head"><label for="textGamma">Контраст</label><output data-text-output="gamma"></output></div><input id="textGamma" data-text-key="gamma" type="range" min="0.25" max="4" step="0.05" value="1.2"></div>
+            <div class="control"><div class="control-head"><label for="textBlackPoint">Чёрная точка</label><output data-text-output="blackPoint"></output></div><input id="textBlackPoint" data-text-key="blackPoint" type="range" min="0" max="0.95" step="0.01" value="0"></div>
+            <div class="control"><div class="control-head"><label for="textWhitePoint">Белая точка</label><output data-text-output="whitePoint"></output></div><input id="textWhitePoint" data-text-key="whitePoint" type="range" min="0.05" max="1" step="0.01" value="1"></div>
+            <div class="control"><div class="control-head"><label for="textMinOpacity">Мин. видимость</label><output data-text-output="minOpacity"></output></div><input id="textMinOpacity" data-text-key="minOpacity" type="range" min="0" max="1" step="0.01" value="0.04"></div>
+            <div class="control"><div class="control-head"><label for="textJitter">Живая неровность</label><output data-text-output="jitter"></output></div><input id="textJitter" data-text-key="jitter" type="range" min="0" max="0.5" step="0.01" value="0.03"></div>
+            <label class="switch">Инвертировать тон <input id="textInvert" type="checkbox"></label>
+          </section>
+          <section class="control-section">
+            <h2>Экспортный вид</h2>
+            <div class="control"><div class="control-head"><label for="textPreviewFactor">Ускорение preview</label><output data-text-output="previewFactor"></output></div><input id="textPreviewFactor" data-text-key="previewFactor" type="range" min="1" max="4" step="1" value="2"></div>
+            <div class="control"><div class="control-head"><label for="textSeed">Seed неровности</label><output>Повторяемый рисунок</output></div><input id="textSeed" type="number" min="0" max="999999" step="1" value="203"></div>
+            <div class="color-row"><label>Текст<input id="textFillColor" type="color" value="#f3f0e8"></label><label>Фон<input id="textBackgroundColor" type="color" value="#08090b"></label></div>
+          </section>
+        </div>
+
+        <div id="contourControls" class="hidden">
+          <p class="filter-description">Векторная топографическая карта изображения: каждая линия соединяет области одинаковой яркости. Меняйте частоту, число уровней и органическое смещение, чтобы перейти от точной гравюры к живой картографике.</p>
+          <section class="control-section">
+            <h2>Контурная сетка</h2>
+            <div class="control"><div class="control-head"><label for="contourCellSize">Детальность контура</label><output data-contour-output="cellSize"></output></div><input id="contourCellSize" data-contour-key="cellSize" type="range" min="3" max="40" step="1" value="8"></div>
+            <div class="control"><div class="control-head"><label for="contourLevels">Количество уровней</label><output data-contour-output="levels"></output></div><input id="contourLevels" data-contour-key="levels" type="range" min="2" max="24" step="1" value="11"></div>
+            <div class="control"><div class="control-head"><label for="contourBlur">Сглаживание тона</label><output data-contour-output="blur"></output></div><input id="contourBlur" data-contour-key="blur" type="range" min="0" max="20" step="1" value="4"></div>
+            <div class="control"><div class="control-head"><label for="contourGamma">Распределение уровней</label><output data-contour-output="gamma"></output></div><input id="contourGamma" data-contour-key="gamma" type="range" min="0.35" max="3.5" step="0.05" value="1.15"></div>
+          </section>
+          <section class="control-section">
+            <h2>Характер линий</h2>
+            <div class="control"><div class="control-head"><label for="contourLineWidth">Толщина линии</label><output data-contour-output="lineWidth"></output></div><input id="contourLineWidth" data-contour-key="lineWidth" type="range" min="0.2" max="6" step="0.1" value="1.2"></div>
+            <div class="control"><div class="control-head"><label for="contourOpacity">Плотность линий</label><output data-contour-output="opacity"></output></div><input id="contourOpacity" data-contour-key="opacity" type="range" min="0.08" max="1" step="0.01" value="0.9"></div>
+            <div class="control"><div class="control-head"><label for="contourJitter">Органическое смещение</label><output data-contour-output="jitter"></output></div><input id="contourJitter" data-contour-key="jitter" type="range" min="0" max="1.2" step="0.02" value="0"></div>
+            <div class="control"><div class="control-head"><label for="contourNoiseScale">Масштаб смещения</label><output data-contour-output="noiseScale"></output></div><input id="contourNoiseScale" data-contour-key="noiseScale" type="range" min="25" max="600" step="1" value="160"></div>
+          </section>
+          <section class="control-section">
+            <h2>Тон и экспорт</h2>
+            <div class="control"><div class="control-head"><label for="contourBlackPoint">Чёрная точка</label><output data-contour-output="blackPoint"></output></div><input id="contourBlackPoint" data-contour-key="blackPoint" type="range" min="0" max="0.95" step="0.01" value="0"></div>
+            <div class="control"><div class="control-head"><label for="contourWhitePoint">Белая точка</label><output data-contour-output="whitePoint"></output></div><input id="contourWhitePoint" data-contour-key="whitePoint" type="range" min="0.05" max="1" step="0.01" value="1"></div>
+            <div class="control"><div class="control-head"><label for="contourPreviewFactor">Ускорение preview</label><output data-contour-output="previewFactor"></output></div><input id="contourPreviewFactor" data-contour-key="previewFactor" type="range" min="1" max="5" step="1" value="2"></div>
+            <div class="control"><div class="control-head"><label for="contourSeed">Seed смещения</label><output>Повторяемый рисунок</output></div><input id="contourSeed" type="number" min="0" max="999999" step="1" value="608"></div>
+            <label class="switch">Инвертировать тон <input id="contourInvert" type="checkbox"></label>
+            <div class="color-row" style="margin-top:13px"><label>Контуры<input id="contourFillColor" type="color" value="#f4e8d5"></label><label>Фон<input id="contourBackgroundColor" type="color" value="#101112"></label></div>
+          </section>
+        </div>
+
+        <div id="hatchControls" class="hidden"></div>
+        <div id="crystalControls" class="hidden"></div>
+      </div>
+      <div class="export-area"><div class="export-buttons"><button id="exportSvgBtn" class="export-button" disabled>СОХРАНИТЬ SVG</button><button id="exportPngBtn" class="export-button" disabled>СОХРАНИТЬ PNG</button></div></div>
+    </aside>
+
+    <section class="preview-shell" id="previewShell">
+      <div class="preview-head"><span id="statusDot" class="status-dot"></span><span id="status">Ожидается изображение</span><span id="imageInfo"></span></div>
+      <div class="stage" id="stage">
+        <div class="canvas-wrap">
+          <div class="empty" id="emptyState"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="m7 15 3-3 2 2 2-2 3 3M8 8h.01"/></svg><h2>Ваше изображение станет SVG</h2><p>Загрузите JPG, PNG или WebP. Светлые области создадут тонкие линии, тёмные - широкие векторные ленты.</p></div>
+          <svg id="outputSvg" class="hidden" xmlns="http://www.w3.org/2000/svg" aria-label="Предпросмотр SVG результата"></svg>
+        </div>
+      </div>
+    </section>
+  </main>
+  <canvas id="analysisCanvas" hidden></canvas>
+
+  <script>
+  (() => {
+    'use strict';
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const MAX_ANALYSIS_SIDE = 1600;
+    // Keep every live control responsive. These are vertex / candidate budgets, not
+    // parameter limits: when a setting would create too much geometry, sampling is
+    // automatically made just coarse enough for that frame.
+    const RENDER_BUDGET = Object.freeze({ ribbons:180000, radial:220000, dots:85000, paper:85000, waves:180000, text:70000, contours:160000, hatchSamples:240000 });
+    const protectedStep = (requested, samplesAtOnePx, budget) => Math.max(requested, Math.ceil(samplesAtOnePx / budget));
+    const protectionSuffix = (actual, requested) => actual > requested ? ' · безопасная детализация' : '';
+    const state = { generator:'lines', lineMode:'linear', orientation:'vertical', lineAngle:90, radialCenterX:.5, radialCenterY:.5, spacing:28, phase:.4, minWidth:2.5, maxWidth:23, gamma:1.6, blackPoint:0, whitePoint:1, invert:false, windowPx:5, smoothPx:9, sampleStepPx:2, previewFactor:4, fillColor:'#101010', backgroundColor:'#ffffff' };
+    const dots = { spacing:20, radius:3.7, variation:.18, jitter:.24, density:.78, gamma:1.25, blackPoint:0, whitePoint:1, edgeBoost:.38, noise:.12, flowMode:'swirl', swirlStrength:230, swirlRadius:.55, centerX:.5, centerY:.42, noiseScale:160, flowStrength:28, overscan:.75, invert:false, seed:1108, previewFactor:2, fillColor:'#ffffff', backgroundColor:'#050505' };
+    const radial = { centerX:.5, centerY:.5, phase:.15, spacing:24, minWidth:2.4, maxWidth:18, gamma:1.6, blackPoint:0, whitePoint:1, smoothPx:8, sampleStepPx:3, invert:false, previewFactor:3, fillColor:'#101010', backgroundColor:'#ffffff' };
+    const paper = { spacing:12, angle:45, minRadius:0, maxRadius:5.5, shape:'circle', gamma:1.25, blackPoint:0, whitePoint:1, inkSpread:.2, invert:false, grain:.12, jitter:.04, seed:1926, previewFactor:2, inkColor:'#1c1814', backgroundColor:'#f2ead8' };
+    const wave = { angle:0, spacing:26, wavelength:92, phase:0, amplitude:14, imageInfluence:.9, interference:.38, minWidth:1.8, maxWidth:17, noiseType:'perlin', noiseStrength:34, noiseScale:170, noiseOctaves:3, noiseSeed:4821, gamma:1.45, blackPoint:0, whitePoint:1, smoothPx:6, previewFactor:3, invert:false, fillColor:'#17172c', backgroundColor:'#f1eddf' };
+    const textLight = { mode:'repeat', content:'TEXT TO LIGHT · ', glyphs:' .:-=+*#%@', fontSize:15, lineHeight:1, tracking:.12, angle:0, weight:700, gamma:1.2, blackPoint:0, whitePoint:1, minOpacity:.04, jitter:.03, invert:false, previewFactor:2, seed:203, fillColor:'#f3f0e8', backgroundColor:'#08090b' };
+    const contour = { cellSize:8, levels:11, blur:4, gamma:1.15, lineWidth:1.2, opacity:.9, jitter:0, noiseScale:160, blackPoint:0, whitePoint:1, previewFactor:2, seed:608, invert:false, fillColor:'#f4e8d5', backgroundColor:'#101112' };
+    const source = { width:0, height:0, luminance:null, name:'', ready:false };
+    let frameRequested = false;
+    let previewFrameHandle = null;
+    let latestPaths = [];
+    let latestDotCount = 0;
+    let latestRadialCount = 0;
+    let latestPaperCount = 0;
+    let latestWaveCount = 0;
+    let latestTextCount = 0;
+    let latestContourCount = 0;
+    // Crosshatch statistics live with its renderer.
+    let latestQuality = 'preview';
+    const $ = id => document.getElementById(id);
+    const svg = $('outputSvg'), stage = $('stage'), canvas = $('analysisCanvas'), ctx = canvas.getContext('2d', { willReadFrequently:true });
+
+    function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+    function formatValue(key, value) {
+      if (key === 'lineAngle') return value + '°';
+      if (key === 'radialCenterX' || key === 'radialCenterY') return Math.round(value * 100) + '%';
+      if (key === 'phase' || key === 'gamma' || key === 'blackPoint' || key === 'whitePoint') return Number(value).toFixed(key === 'gamma' ? 2 : 2);
+      if (key === 'previewFactor') return value + '×';
+      return Number(value).toFixed(Number(value) % 1 ? 1 : 0) + (['spacing','minWidth','maxWidth','windowPx','smoothPx','sampleStepPx'].includes(key) ? ' px' : '');
+    }
+    function syncUI() {
+      const safeMax = .96 * state.spacing;
+      state.minWidth = clamp(state.minWidth, 0, safeMax);
+      state.maxWidth = clamp(state.maxWidth, state.minWidth, safeMax);
+      $('minWidth').max = Math.max(1, Math.ceil(safeMax));
+      $('maxWidth').max = Math.max(1, Math.ceil(safeMax));
+      document.querySelectorAll('[data-key]').forEach(input => { input.value = state[input.dataset.key]; });
+      document.querySelectorAll('[data-output]').forEach(out => { out.textContent = formatValue(out.dataset.output, state[out.dataset.output]); });
+      $('invert').checked = state.invert;
+      $('fillColor').value = state.fillColor;
+      $('backgroundColor').value = state.backgroundColor;
+      document.querySelectorAll('[data-orientation]').forEach(btn => btn.classList.toggle('active', (btn.dataset.orientation === 'vertical' && state.lineAngle === 90) || (btn.dataset.orientation === 'horizontal' && state.lineAngle === 0)));
+      document.querySelectorAll('[data-line-mode]').forEach(btn => btn.classList.toggle('active', btn.dataset.lineMode === state.lineMode));
+    }
+    function formatDotValue(key, value) {
+      if (['variation','jitter','density','edgeBoost','noise','blackPoint','whitePoint','swirlRadius','overscan'].includes(key)) return Math.round(value * 100) + '%';
+      if (['centerX','centerY'].includes(key)) return Math.round(value * 100) + '%';
+      if (key === 'swirlStrength') return value + '°';
+      if (key === 'gamma') return Number(value).toFixed(2);
+      if (key === 'previewFactor') return value + '×';
+      return Number(value).toFixed(Number(value) % 1 ? 1 : 0) + ' px';
+    }
+    function syncDotsUI() {
+      dots.radius = clamp(dots.radius, .15, dots.spacing * .46);
+      $('dotRadius').max = Math.max(1, +(dots.spacing * .46).toFixed(1));
+      document.querySelectorAll('[data-dot-key]').forEach(input => { input.value = dots[input.dataset.dotKey]; });
+      document.querySelectorAll('[data-dot-output]').forEach(out => { out.textContent = formatDotValue(out.dataset.dotOutput, dots[out.dataset.dotOutput]); });
+      $('dotInvert').checked = dots.invert; $('dotSeed').value = dots.seed; $('dotFlowMode').value = dots.flowMode;
+      $('dotFillColor').value = dots.fillColor; $('dotBackgroundColor').value = dots.backgroundColor;
+    }
+    function formatRadialValue(key, value) {
+      if (['centerX','centerY','phase','blackPoint','whitePoint'].includes(key)) return Math.round(value * 100) + '%';
+      if (key === 'gamma') return Number(value).toFixed(2);
+      if (key === 'previewFactor') return value + '×';
+      return Number(value).toFixed(Number(value) % 1 ? 1 : 0) + ' px';
+    }
+    function syncRadialUI() {
+      const safeMax = radial.spacing * .94;
+      radial.minWidth = clamp(radial.minWidth, 0, safeMax); radial.maxWidth = clamp(radial.maxWidth, radial.minWidth, safeMax);
+      $('radialMinWidth').max = Math.ceil(safeMax); $('radialMaxWidth').max = Math.ceil(safeMax);
+      document.querySelectorAll('[data-radial-key]').forEach(input => { input.value = radial[input.dataset.radialKey]; });
+      document.querySelectorAll('[data-radial-output]').forEach(out => { out.textContent = formatRadialValue(out.dataset.radialOutput, radial[out.dataset.radialOutput]); });
+      $('radialInvert').checked = radial.invert; $('radialFillColor').value = radial.fillColor; $('radialBackgroundColor').value = radial.backgroundColor;
+    }
+    function formatPaperValue(key, value) {
+      if (['grain','jitter','blackPoint','whitePoint'].includes(key)) return Math.round(value * 100) + '%';
+      if (key === 'angle') return value + '°';
+      if (key === 'gamma') return Number(value).toFixed(2);
+      if (key === 'previewFactor') return value + '×';
+      return Number(value).toFixed(Number(value) % 1 ? 1 : 0) + ' px';
+    }
+    function syncPaperUI() {
+      const safeMax = paper.spacing * .48;
+      paper.minRadius = clamp(paper.minRadius, 0, safeMax); paper.maxRadius = clamp(paper.maxRadius, paper.minRadius, safeMax);
+      $('paperMinRadius').max = Math.ceil(safeMax); $('paperMaxRadius').max = Math.ceil(safeMax);
+      document.querySelectorAll('[data-paper-key]').forEach(input => { input.value = paper[input.dataset.paperKey]; });
+      document.querySelectorAll('[data-paper-output]').forEach(out => { out.textContent = formatPaperValue(out.dataset.paperOutput, paper[out.dataset.paperOutput]); });
+      $('paperShape').value = paper.shape; $('paperInvert').checked = paper.invert; $('paperSeed').value = paper.seed;
+      $('paperInkColor').value = paper.inkColor; $('paperBackgroundColor').value = paper.backgroundColor;
+    }
+    function formatWaveValue(key, value) {
+      if (['imageInfluence','interference','blackPoint','whitePoint'].includes(key)) return Math.round(value * 100) + '%';
+      if (['angle','phase'].includes(key)) return value + '°';
+      if (key === 'gamma') return Number(value).toFixed(2);
+      if (key === 'noiseOctaves') return value + '×';
+      if (key === 'previewFactor') return value + '×';
+      return Number(value).toFixed(Number(value) % 1 ? 1 : 0) + ' px';
+    }
+    function syncWaveUI() {
+      const safeMax = wave.spacing * .92;
+      wave.minWidth = clamp(wave.minWidth, 0, safeMax); wave.maxWidth = clamp(wave.maxWidth, wave.minWidth, safeMax);
+      $('waveMinWidth').max = Math.ceil(safeMax); $('waveMaxWidth').max = Math.ceil(safeMax);
+      document.querySelectorAll('[data-wave-key]').forEach(input => { input.value = wave[input.dataset.waveKey]; });
+      document.querySelectorAll('[data-wave-output]').forEach(out => { out.textContent = formatWaveValue(out.dataset.waveOutput, wave[out.dataset.waveOutput]); });
+      $('waveInvert').checked = wave.invert; $('waveNoiseType').value = wave.noiseType; $('waveNoiseSeed').value = wave.noiseSeed; $('waveFillColor').value = wave.fillColor; $('waveBackgroundColor').value = wave.backgroundColor;
+    }
+    function formatTextValue(key, value) {
+      if (['blackPoint','whitePoint','minOpacity','jitter'].includes(key)) return Math.round(value * 100) + '%';
+      if (key === 'angle') return value + '°';
+      if (key === 'gamma') return Number(value).toFixed(2);
+      if (key === 'lineHeight' || key === 'tracking') return Number(value).toFixed(2) + '×';
+      if (key === 'previewFactor') return value + '×';
+      if (key === 'weight') return value;
+      return Number(value).toFixed(Number(value) % 1 ? 1 : 0) + ' px';
+    }
+    function syncTextLightUI() {
+      document.querySelectorAll('[data-text-key]').forEach(input => { input.value = textLight[input.dataset.textKey]; });
+      document.querySelectorAll('[data-text-output]').forEach(out => { out.textContent = formatTextValue(out.dataset.textOutput, textLight[out.dataset.textOutput]); });
+      $('textLightMode').value = textLight.mode; $('textLightContent').value = textLight.content; $('textLightGlyphs').value = textLight.glyphs; $('textInvert').checked = textLight.invert; $('textSeed').value = textLight.seed; $('textFillColor').value = textLight.fillColor; $('textBackgroundColor').value = textLight.backgroundColor;
+    }
+    function formatContourValue(key, value) {
+      if (['blackPoint','whitePoint','opacity'].includes(key)) return Math.round(value * 100) + '%';
+      if (key === 'jitter') return Number(value).toFixed(2) + '×';
+      if (key === 'gamma') return Number(value).toFixed(2);
+      if (key === 'previewFactor') return value + '×';
+      if (key === 'levels') return value;
+      return Number(value).toFixed(Number(value) % 1 ? 1 : 0) + ' px';
+    }
+    function syncContourUI() {
+      document.querySelectorAll('[data-contour-key]').forEach(input => { input.value = contour[input.dataset.contourKey]; });
+      document.querySelectorAll('[data-contour-output]').forEach(out => { out.textContent = formatContourValue(out.dataset.contourOutput, contour[out.dataset.contourOutput]); });
+      $('contourInvert').checked = contour.invert; $('contourSeed').value = contour.seed; $('contourFillColor').value = contour.fillColor; $('contourBackgroundColor').value = contour.backgroundColor;
+    }
+    // Crosshatch Engraving: tonal ribbons sampled at their final image coordinates.
+    const hatchDefaults = { spacing:8, width:1.3, length:240, gap:.06, layers:3,
+      angle1:35, angle2:115, angle3:0, angle4:75,
+      threshold1:.12, threshold2:.36, threshold3:.60, threshold4:.80,
+      softness:.20, curvature:1, irregularity:.12, taper:.7, pressure:.65,
+      formFollow:.97, formScale:18, turnSmooth:.55,
+      gamma:1, contrast:1, exposure:0, highlights:.06, blur:2, detail:.2,
+      grain:0, invert:false, transparent:false, seed:707,
+      fillColor:'#26211b', backgroundColor:'#f4ecdc' };
+    const hatch = { ...hatchDefaults };
+    let hatchCount = 0, hatchIntegral = null, hatchIntegralSource = null;
+    const hatchFields = [
+      ['Геометрия штрихов', [
+        ['spacing','Расстояние',3,32,1,'px'], ['width','Толщина',.2,5,.1,'px'],
+        ['length','Длина штриха',12,640,2,'px'], ['gap','Промежутки между штрихами',0,.8,.01,'%'],
+        ['layers','Количество слоёв',1,4,1,'']]],
+      ['Следование форме', [
+        ['formFollow','Следование светотеневой форме',0,1,.01,'%'],
+        ['formScale','Масштаб формы',4,80,1,'px'],
+        ['turnSmooth','Плавность поворотов',0,1,.01,'%']]],
+      ['Направления и тени', [
+        ['angle1','Угол слоя 1',-180,180,1,'°'], ['threshold1','Порог слоя 1',.01,.95,.01,'%'],
+        ['angle2','Угол слоя 2',-180,180,1,'°'], ['threshold2','Порог слоя 2',.01,.95,.01,'%'],
+        ['angle3','Угол слоя 3',-180,180,1,'°'], ['threshold3','Порог слоя 3',.01,.95,.01,'%'],
+        ['angle4','Угол слоя 4',-180,180,1,'°'], ['threshold4','Порог слоя 4',.01,.95,.01,'%'],
+        ['softness','Плавность появления слоя',.01,.5,.01,'%']]],
+      ['Характер гравюры', [
+        ['curvature','Кривизна',0,12,.25,'px'], ['irregularity','Неровность руки',0,1,.01,'%'],
+        ['taper','Заострение концов',0,1,.01,'%'], ['pressure','Нажим по тону',0,1,.01,'%']]],
+      ['Изображение и бумага', [
+        ['contrast','Контраст',.3,3,.05,'×'], ['gamma','Гамма теней',.3,3,.05,''],
+        ['exposure','Экспозиция',-.5,.5,.01,''], ['highlights','Очистка светов',0,.6,.01,'%'],
+        ['blur','Подавление мелкого шума',0,12,1,'px'], ['detail','Акцент деталей',0,1,.01,'%'],
+        ['grain','Зерно бумаги',0,1,.01,'%']]]
+    ];
+    function initHatchUI() {
+      const panel = $('hatchControls');
+      panel.innerHTML = '<p class="filter-description">Штрихи огибают светотеневые формы исходного изображения. Масштаб формы отсекает мелкую текстуру, плавность смягчает повороты. Первый слой следует форме; углы остальных задают отклонение от него. При следовании 0% углы абсолютные. Выше порог — меньше штрихов.</p>' +
+        '<div class="control"><div class="control-head"><label for="hatchPreset">Характер рисунка</label></div><select id="hatchPreset"><option value="custom">Свои настройки</option><option value="classic" selected>Классическая гравюра</option><option value="pen">Рисунок пером</option><option value="fine">Тонкий офорт</option><option value="bold">Контрастный плакат</option></select></div>' +
+        hatchFields.map(([title, fields]) => '<section class="control-section"><h2>'+title+'</h2>'+fields.map(([key,label,min,max,step]) =>
+          '<div class="control" data-hatch-control="'+key+'"><div class="control-head"><label for="hatch-'+key+'">'+label+'</label><output data-hatch-output="'+key+'"></output></div><input id="hatch-'+key+'" type="range" data-hatch-key="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'"></div>').join('')+'</section>').join('') +
+        '<section class="control-section"><h2>Цвет и результат</h2><div class="control"><div class="control-head"><label for="hatchSeed">Seed рисунка</label></div><input id="hatchSeed" type="number" min="0" max="999999" step="1"></div><label class="switch">Инвертировать тон<input id="hatchInvert" type="checkbox"></label><label class="switch">Прозрачный фон<input id="hatchTransparent" type="checkbox"></label><div class="color-row"><label>Чернила<input id="hatchFillColor" type="color"></label><label>Бумага<input id="hatchBackgroundColor" type="color"></label></div><div class="render-buttons" style="margin-top:16px"><button id="hatchPreviewBtn">Обновить preview</button><button id="hatchFinalBtn">Точный Final</button></div><p class="filter-description" style="margin-top:12px">Preview — быстрый вариант траекторий; точный рисунок уточняется в Final и при экспорте. Размеры указаны в пикселях рабочего изображения.</p></section>';
+      const changed = () => { $('hatchPreset').value='custom'; syncHatchUI(); schedulePreview(); };
+      panel.querySelectorAll('[data-hatch-key]').forEach(input => input.addEventListener('input', () => { hatch[input.dataset.hatchKey]=Number(input.value); changed(); }));
+      [['hatchInvert','invert'],['hatchTransparent','transparent']].forEach(([id,key]) => $(id).addEventListener('change',()=>{hatch[key]=$(id).checked;changed();}));
+      [['hatchFillColor','fillColor'],['hatchBackgroundColor','backgroundColor']].forEach(([id,key])=>$(id).addEventListener('input',()=>{hatch[key]=$(id).value;changed();}));
+      $('hatchSeed').addEventListener('change',()=>{hatch.seed=clamp(Math.round(Number($('hatchSeed').value)||0),0,999999);changed();});
+      $('hatchPreset').addEventListener('change',()=>{
+        const presets = { classic:{}, pen:{spacing:10,length:150,gap:.18,curvature:3,irregularity:.35,taper:.85,width:1.5,turnSmooth:.35},
+          fine:{spacing:5,width:.65,length:360,gap:.03,layers:4,curvature:.5,irregularity:.08,taper:.5,blur:3,turnSmooth:.7,formScale:24},
+          bold:{spacing:9,width:2.8,layers:3,contrast:1.6,highlights:.16,length:120,curvature:0,irregularity:.05} };
+        if (!Object.hasOwn(presets,$('hatchPreset').value)) return;
+        Object.assign(hatch,hatchDefaults,presets[$('hatchPreset').value]); syncHatchUI(); schedulePreview();
+      });
+      $('hatchPreviewBtn').addEventListener('click',()=>generate('preview'));
+      $('hatchFinalBtn').addEventListener('click',()=>generate('final'));
+    }
+    function syncHatchUI() {
+      hatchFields.forEach(([,fields])=>fields.forEach(([key,,min,max,step,unit])=>{
+        const input=$('hatch-'+key); input.value=hatch[key];
+        document.querySelector('[data-hatch-output="'+key+'"]').textContent=(unit==='%'?Math.round(hatch[key]*100):Number(hatch[key].toFixed(2)))+(unit?' '+unit:'');
+        const layer=key.match(/(?:angle|threshold)([1-4])/);
+        document.querySelector('[data-hatch-control="'+key+'"]').classList.toggle('hidden',!!layer && Number(layer[1])>hatch.layers);
+        paintRange(input);
+      }));
+      $('hatchSeed').value=hatch.seed; $('hatchInvert').checked=hatch.invert; $('hatchTransparent').checked=hatch.transparent;
+      $('hatchFillColor').value=hatch.fillColor; $('hatchBackgroundColor').value=hatch.backgroundColor;
+    }
+    function hatchPrepareTone() {
+      if (hatchIntegralSource===source.luminance) return;
+      const w=source.width, h=source.height, stride=w+1;
+      hatchIntegral=new Float64Array(stride*(h+1));
+      for(let y=0;y<h;y++) { let sum=0; for(let x=0;x<w;x++) {sum+=source.luminance[y*w+x]; hatchIntegral[(y+1)*stride+x+1]=hatchIntegral[y*stride+x+1]+sum;} }
+      hatchIntegralSource=source.luminance;
+    }
+    function hatchMean(x,y,r) {
+      const w=source.width,h=source.height,s=w+1;
+      x=clamp(Math.round(x),0,w-1); y=clamp(Math.round(y),0,h-1);
+      const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1),y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
+      return (hatchIntegral[y1*s+x1]-hatchIntegral[y0*s+x1]-hatchIntegral[y1*s+x0]+hatchIntegral[y0*s+x0])/((x1-x0)*(y1-y0));
+    }
+    function hatchDarkness(x,y) {
+      let light=hatchMean(x,y,hatch.blur);
+      if(hatch.detail) light+= (light-hatchMean(x,y,hatch.blur+5))*hatch.detail*2;
+      light=clamp((light-.5)*hatch.contrast+.5+hatch.exposure,0,1);
+      let dark=hatch.invert?light:1-light;
+      dark=clamp((dark-hatch.highlights)/(1-hatch.highlights),0,1);
+      return Math.pow(dark,hatch.gamma);
+    }
+    // A smoothed, unoriented tangent field; no displacement of the input image.
+    let hatchFormCache=null;
+    function hatchFormField() {
+      if(hatchFormCache && hatchFormCache.source===source.luminance && hatchFormCache.scale===hatch.formScale) return hatchFormCache;
+      const cell=Math.max(3,Math.max(source.width,source.height)/420),fw=Math.ceil(source.width/cell)+1,fh=Math.ceil(source.height/cell)+1;
+      const xx=new Float32Array(fw*fh),xy=new Float32Array(fw*fh),yy=new Float32Array(fw*fh);
+      const r=Math.round(hatch.formScale),d=Math.max(2,r*.25);
+      for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){
+        const x=i*cell,y=j*cell,k=j*fw+i;
+        const gx=(hatchMean(x+d,y,r)-hatchMean(x-d,y,r))/(2*d),gy=(hatchMean(x,y+d,r)-hatchMean(x,y-d,r))/(2*d);
+        xx[k]=gx*gx;xy[k]=gx*gy;yy[k]=gy*gy;
+      }
+      function soften(a) {
+        const radius=Math.max(1,Math.round(r/cell*.6)),tmp=new Float32Array(a.length),out=new Float32Array(a.length);
+        for(let y=0;y<fh;y++){
+          let sum=0;for(let x=-radius;x<=radius;x++)sum+=a[y*fw+clamp(x,0,fw-1)];
+          for(let x=0;x<fw;x++){tmp[y*fw+x]=sum/(radius*2+1);sum+=a[y*fw+clamp(x+radius+1,0,fw-1)]-a[y*fw+clamp(x-radius,0,fw-1)];}
+        }
+        for(let x=0;x<fw;x++){
+          let sum=0;for(let y=-radius;y<=radius;y++)sum+=tmp[clamp(y,0,fh-1)*fw+x];
+          for(let y=0;y<fh;y++){out[y*fw+x]=sum/(radius*2+1);sum+=tmp[clamp(y+radius+1,0,fh-1)*fw+x]-tmp[clamp(y-radius,0,fh-1)*fw+x];}
+        }
+        return out;
+      }
+      hatchFormCache={source:source.luminance,scale:hatch.formScale,cell,fw,fh,xx:soften(xx),xy:soften(xy),yy:soften(yy)};
+      return hatchFormCache;
+    }
+    function generateHatch(quality='preview') {
+      if(!source.ready)return;
+      hatchPrepareTone();const field=hatchFormField(),w=source.width,h=source.height;
+      const budget=RENDER_BUDGET.hatchSamples,requestedStep=quality==='final'?1.8:3;
+      // Estimate filled path length per area; reserve room for rejected candidates.
+      const spacing=Math.max(hatch.spacing,Math.sqrt(w*h*hatch.layers/budget)*2.2);
+      const step=Math.min(hatch.length*.18,spacing*.42,Math.max(requestedStep,w*h*hatch.layers/(spacing*budget*.72)));
+      const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+      function tensor(x,y){
+        const u=clamp(x/field.cell,0,field.fw-1.001),v=clamp(y/field.cell,0,field.fh-1.001),i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j,k=j*field.fw+i;
+        const interp=a=>(a[k]*(1-fx)+a[k+1]*fx)*(1-fy)+(a[k+field.fw]*(1-fx)+a[k+field.fw+1]*fx)*fy;
+        const xx=interp(field.xx),xy=interp(field.xy),yy=interp(field.yy),strength=Math.hypot(xx-yy,2*xy),energy=xx+yy;
+        return {angle:.5*Math.atan2(2*xy,xx-yy)+Math.PI/2,confidence:strength/(energy+1e-12)*smooth(Math.sqrt(energy)*hatch.formScale*14)};
+      }
+      let strokes=0,samples=0;const paths=[];
+      for(let layer=0;layer<hatch.layers;layer++){
+        const layerLimit=Math.floor(budget*(layer+1)/hatch.layers);
+        const base=hatch['angle'+(layer+1)]*Math.PI/180,offset=(hatch['angle'+(layer+1)]-hatch.angle1)*Math.PI/180;
+        const threshold=hatch['threshold'+(layer+1)],layerPaths=[];
+        const occCell=spacing*.75,ow=Math.ceil(w/occCell)+1,oh=Math.ceil(h/occCell)+1;
+        const ox=new Float32Array(ow*oh).fill(-1),oy=new Float32Array(ow*oh),separation=spacing*.82;
+        const occupied=(x,y)=>{
+          const ix=Math.floor(x/occCell),iy=Math.floor(y/occCell);
+          for(let j=Math.max(0,iy-2);j<=Math.min(oh-1,iy+2);j++)for(let i=Math.max(0,ix-2);i<=Math.min(ow-1,ix+2);i++){
+            const k=j*ow+i;if(ox[k]>=0&&(ox[k]-x)**2+(oy[k]-y)**2<separation**2)return true;
+          }return false;
+        };
+        const mark=q=>{const k=Math.floor(q.y/occCell)*ow+Math.floor(q.x/occCell);ox[k]=q.x;oy[k]=q.y;};
+        const direction=(x,y,previous,phase,travel)=>{
+          const t=tensor(x,y),follow=hatch.formFollow*t.confidence;
+          const target=t.angle+offset;
+          let angle=.5*Math.atan2(Math.sin(2*base)*(1-follow)+Math.sin(2*target)*follow,Math.cos(2*base)*(1-follow)+Math.cos(2*target)*follow);
+          if(previous!==null){while(angle-previous>Math.PI/2)angle-=Math.PI;while(angle-previous<-Math.PI/2)angle+=Math.PI;}
+          angle+=hatch.curvature*.012*Math.sin(travel/95+phase)+hatch.irregularity*.045*Math.sin(travel/19+phase*2);
+          if(previous!==null){const limit=step/(8+hatch.turnSmooth*70);angle=previous+clamp(angle-previous,-limit,limit);}
+          return angle;
+        };
+        const widthAt=(x,y)=>{
+          const dark=hatchDarkness(x,y),visibility=smooth((dark-threshold)/hatch.softness);
+          return Math.min(hatch.width,spacing*.65)*visibility*(1-hatch.pressure+hatch.pressure*(.3+.7*dark));
+        };
+        const cols=Math.ceil(w/(spacing*.85)),rows=Math.ceil(h/(spacing*.85)),order=Array.from({length:cols*rows},(_,i)=>i);
+        for(let i=order.length-1;i>0;i--){const j=Math.floor(dotHash01(i,layer,hatch.seed,210)*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+        for(const id of order){
+          if(samples>=layerLimit)break;
+          const sx=(id%cols+.25+dotHash01(id,layer,hatch.seed,211)*.5)*w/cols,sy=(Math.floor(id/cols)+.25+dotHash01(id,layer,hatch.seed,212)*.5)*h/rows;
+          if(occupied(sx,sy))continue;
+          const sw=widthAt(sx,sy);if(sw<.025)continue;
+          const phase=dotHash01(id,layer,hatch.seed,213)*Math.PI*2;
+          const targetLength=hatch.length*(.85+dotHash01(id,layer,hatch.seed,214)*.3);
+          const initial=direction(sx,sy,null,phase,0);
+          function trace(sign){
+            const points=[];let x=sx,y=sy,a=initial+(sign<0?Math.PI:0);
+            for(let u=step;u<=targetLength*.5 && samples<layerLimit;u+=step){
+              samples++;
+              const mid=direction(x+Math.cos(a)*step*.5,y+Math.sin(a)*step*.5,a,phase,u*sign);
+              const nx=x+Math.cos(mid)*step,ny=y+Math.sin(mid)*step;
+              if(nx<0||nx>=w||ny<0||ny>=h||occupied(nx,ny))break;
+              const width=widthAt(nx,ny);if(width<.025)break;
+              // Avoid tiny closed scribbles around field singularities.
+              if(u>spacing*4&&Math.hypot(nx-sx,ny-sy)<spacing*.7)break;
+              points.push({x:nx,y:ny,width});x=nx;y=ny;a=mid;
+            }return points;
+          }
+          const backward=trace(-1),forward=trace(1),run=backward.reverse().concat([{x:sx,y:sy,width:sw}],forward);
+          if(run.length<4)continue;
+          // Leave a breathing space at the ends, but reserve it in the spacing map.
+          run.forEach(mark);
+          const trim=Math.floor(run.length*hatch.gap*.35),visible=run.slice(trim,Math.max(trim+2,run.length-trim));
+          const total=(visible.length-1)*step,top=[],bottom=[];
+          for(let i=0;i<visible.length;i++){
+            const q=visible[i],prev=visible[Math.max(0,i-1)],next=visible[Math.min(visible.length-1,i+1)],tx=next.x-prev.x,ty=next.y-prev.y,norm=Math.hypot(tx,ty)||1;
+            const tip=smooth(Math.min(i,visible.length-1-i)*step/Math.max(1,Math.min(total*.24,18))),half=q.width*.5*(1-hatch.taper+hatch.taper*tip);
+            top.push((q.x-ty/norm*half).toFixed(2)+' '+(q.y+tx/norm*half).toFixed(2));bottom.push((q.x+ty/norm*half).toFixed(2)+' '+(q.y-tx/norm*half).toFixed(2));
+          }
+          layerPaths.push('M '+top.join(' L ')+' L '+bottom.reverse().join(' L ')+' Z');strokes++;
+        }
+        paths.push(layerPaths.join(' '));
+      }
+      renderHatchSvg(paths);hatchCount=strokes;latestQuality=quality;
+      $('exportSvgBtn').disabled=false;$('exportPngBtn').disabled=false;
+      const protection=spacing>hatch.spacing+.01?' · безопасная сетка '+spacing.toFixed(1)+' px':samples>=budget?' · предел детализации':'';
+      updateStatus((quality==='final'?'Final':'Preview')+': '+strokes+' штрихов по форме, '+hatch.layers+' слоя'+protection+(strokes?'':' · уменьшите пороги или очистку светов'),true);
+      return {strokes,samples,spacing};
+    }
+
+
+    function renderHatchSvg(paths) {
+      svg.setAttribute('viewBox',`0 0 ${source.width} ${source.height}`); svg.setAttribute('width',source.width); svg.setAttribute('height',source.height);
+      const nodes=[];
+      if(!hatch.transparent) {const bg=document.createElementNS(SVG_NS,'rect'); bg.setAttribute('width',source.width);bg.setAttribute('height',source.height);bg.setAttribute('fill',hatch.backgroundColor);nodes.push(bg);}
+      const defs=document.createElementNS(SVG_NS,'defs'),clip=document.createElementNS(SVG_NS,'clipPath'),rect=document.createElementNS(SVG_NS,'rect');
+      clip.id='hatch-crop'; rect.setAttribute('width',source.width);rect.setAttribute('height',source.height);clip.append(rect);defs.append(clip);nodes.push(defs);
+      const group=document.createElementNS(SVG_NS,'g');group.id='crosshatch-engraving';group.setAttribute('fill',hatch.fillColor);group.setAttribute('clip-path','url(#hatch-crop)');
+      paths.forEach((d,i)=>{const path=document.createElementNS(SVG_NS,'path');path.setAttribute('d',d);path.setAttribute('data-layer',i+1);group.append(path);});nodes.push(group);
+      if(hatch.grain && !hatch.transparent) {
+        const grain=document.createElementNS(SVG_NS,'path');let d='';
+        const count=Math.min(12000,Math.round(source.width*source.height/180*hatch.grain));
+        for(let i=0;i<count;i++) {const x=dotHash01(i,0,hatch.seed,80)*source.width,y=dotHash01(i,0,hatch.seed,81)*source.height;d+='M '+x.toFixed(2)+' '+y.toFixed(2)+' h .55 v .55 h -.55 Z ';}
+        grain.setAttribute('d',d);grain.setAttribute('fill',hatch.fillColor);grain.setAttribute('opacity',.12*hatch.grain);nodes.push(grain);
+      }
+      svg.replaceChildren(...nodes);$('emptyState').classList.add('hidden');svg.classList.remove('hidden');
+    }
+
+
+    // Crystal Mosaic: adaptive triangular tessellation, all exported as vectors.
+    const crystalDefaults={size:48,irregularity:.8,detail:.72,gap:.015,bevel:.16,relief:.48,
+      lightAngle:-55,glint:.45,outline:0,contrast:1.12,gamma:1,saturation:1,hue:215,
+      palette:'duotone',shadowColor:'#10384d',lightColor:'#ffe0ab',backgroundColor:'#10191f',transparent:false,seed:808};
+    const crystal={...crystalDefaults};let crystalCount=0,crystalCache=null;
+    const crystalFields=[
+      ['Структура мозаики',[
+        ['size','Размер кристаллов',12,140,2,'px'],['detail','Детализация по изображению',0,1,.01,'%'],
+        ['irregularity','Нерегулярность сетки',0,1,.01,'%'],['gap','Промежутки между гранями',0,.25,.005,'%']]],
+      ['Огранка и освещение',[
+        ['bevel','Ширина фаски',0,.3,.01,'%'],['relief','Рельеф граней',0,1,.01,'%'],
+        ['lightAngle','Направление света',-180,180,1,'°'],['glint','Сила бликов',0,1,.01,'%'],['outline','Контур граней',0,2,.1,'px']]],
+      ['Тон и палитра',[
+        ['contrast','Контраст',.4,2.5,.05,'×'],['gamma','Гамма',.4,2.4,.05,''],
+        ['saturation','Насыщенность',0,2,.05,'×'],['hue','Оттенок спектра',0,360,1,'°']]]];
+    function initCrystalUI(){
+      $('crystalControls').innerHTML='<p class="filter-description">Портрет или пейзаж превращается в огранённую мозаику. Детальные участки дробятся на более мелкие треугольники, фаски и блики создают ощущение рельефа. Геометрия и цвета сохраняются при экспорте в SVG.</p>'+
+        '<div class="control"><div class="control-head"><label for="crystalPreset">Характер мозаики</label></div><select id="crystalPreset"><option value="custom">Свои настройки</option><option value="amber" selected>Янтарь и тёмный кристалл</option><option value="prism">Спектральная призма</option><option value="glass">Цветной витраж</option><option value="silver">Серебряная чеканка</option></select></div>'+
+        '<div class="control"><div class="control-head"><label for="crystalPalette">Источник цвета</label></div><select id="crystalPalette"><option value="original">Цвета изображения</option><option value="duotone">Два цвета</option><option value="prism">Спектр по тону</option><option value="silver">Серебро</option></select></div>'+
+        crystalFields.map(([title,fields])=>'<section class="control-section"><h2>'+title+'</h2>'+fields.map(([key,label,min,max,step])=>'<div class="control"><div class="control-head"><label for="crystal-'+key+'">'+label+'</label><output data-crystal-output="'+key+'"></output></div><input type="range" id="crystal-'+key+'" data-crystal-key="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'"></div>').join('')+'</section>').join('')+
+        '<section class="control-section"><h2>Цвета и результат</h2><div class="color-row"><label>Тени<input id="crystalShadow" type="color"></label><label>Света<input id="crystalLight" type="color"></label><label>Фон и швы<input id="crystalBackground" type="color"></label></div><label class="switch">Прозрачный фон<input id="crystalTransparent" type="checkbox"></label><div class="control"><div class="control-head"><label for="crystalSeed">Seed огранки</label></div><input id="crystalSeed" type="number" min="0" max="999999" step="1"></div><div class="render-buttons"><button id="crystalPreviewBtn">Обновить preview</button><button id="crystalFinalBtn">Точный Final</button></div><p class="filter-description" style="margin-top:12px">Размеры относятся к рабочему изображению. Фон виден в промежутках; цвета теней и светов используются в режиме «Два цвета», оттенок — в режиме «Спектр». Preview и Final используют одну и ту же огранку.</p></section>';
+      const changed=()=>{$('crystalPreset').value='custom';syncCrystalUI();schedulePreview();};
+      document.querySelectorAll('[data-crystal-key]').forEach(el=>el.addEventListener('input',()=>{crystal[el.dataset.crystalKey]=Number(el.value);changed();}));
+      $('crystalPalette').addEventListener('change',()=>{crystal.palette=$('crystalPalette').value;changed();});
+      [['crystalShadow','shadowColor'],['crystalLight','lightColor'],['crystalBackground','backgroundColor']].forEach(([id,key])=>$(id).addEventListener('input',()=>{crystal[key]=$(id).value;changed();}));
+      $('crystalTransparent').addEventListener('change',()=>{crystal.transparent=$('crystalTransparent').checked;changed();});
+      $('crystalSeed').addEventListener('change',()=>{crystal.seed=clamp(Math.round(Number($('crystalSeed').value)||0),0,999999);changed();});
+      $('crystalPreset').addEventListener('change',()=>{
+        const presets={amber:{},prism:{palette:'prism',size:54,bevel:.2,relief:.55,glint:.65,saturation:1.2},glass:{palette:'original',size:58,gap:.035,bevel:.025,relief:.08,glint:.08,outline:.5,saturation:1.2},silver:{palette:'silver',size:38,bevel:.22,relief:.7,glint:.7,gap:0,contrast:1.18}};
+        if(!Object.hasOwn(presets,$('crystalPreset').value))return;
+        Object.assign(crystal,crystalDefaults,presets[$('crystalPreset').value]);syncCrystalUI();schedulePreview();
+      });
+      $('crystalPreviewBtn').addEventListener('click',()=>generate('preview'));$('crystalFinalBtn').addEventListener('click',()=>generate('final'));
+    }
+    function syncCrystalUI(){
+      crystalFields.forEach(([,fields])=>fields.forEach(([key,,,,,unit])=>{
+        const el=$('crystal-'+key);el.value=crystal[key];paintRange(el);
+        document.querySelector('[data-crystal-output="'+key+'"]').textContent=(unit==='%'?Math.round(crystal[key]*100):Number(crystal[key].toFixed(2)))+(unit?' '+unit:'');
+      }));
+      $('crystalPalette').value=crystal.palette;$('crystalSeed').value=crystal.seed;$('crystalTransparent').checked=crystal.transparent;
+      $('crystalShadow').value=crystal.shadowColor;$('crystalLight').value=crystal.lightColor;$('crystalBackground').value=crystal.backgroundColor;
+    }
+    function crystalGeometry(){
+      const key=[crystal.size,crystal.irregularity,crystal.detail,crystal.seed].join('|');
+      if(crystalCache&&crystalCache.source===source.luminance&&crystalCache.key===key)return crystalCache;
+      const w=source.width,h=source.height,size=Math.max(crystal.size,Math.sqrt(w*h*8/12000)),cols=Math.max(1,Math.ceil(w/size)),rows=Math.max(1,Math.ceil(h/size));
+      const grid=[],triangles=[],dx=w/cols,dy=h/rows;
+      for(let y=0;y<=rows;y++)for(let x=0;x<=cols;x++)grid.push([x*dx+(x&&x<cols?(dotHash01(x,y,crystal.seed,301)-.5)*dx*.6*crystal.irregularity:0),y*dy+(y&&y<rows?(dotHash01(x,y,crystal.seed,302)-.5)*dy*.6*crystal.irregularity:0)]);
+      function split(a,b,c,depth){
+        const center=[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3],points=[a,b,c,center,[(a[0]+b[0])/2,(a[1]+b[1])/2],[(b[0]+c[0])/2,(b[1]+c[1])/2],[(a[0]+c[0])/2,(a[1]+c[1])/2]];
+        const values=points.map(p=>getLum(p[0],p[1])),variation=Math.max(...values)-Math.min(...values);
+        if(depth<2&&crystal.detail>0&&variation>(.5-crystal.detail*.46)*(1+depth*.35)){
+          const edges=[[a,b,c],[b,c,a],[c,a,b]].sort((p,q)=>Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1])-Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]));
+          const [u,v,z]=edges[0],m=[(u[0]+v[0])/2,(u[1]+v[1])/2];split(u,m,z,depth+1);split(m,v,z,depth+1);
+        }else{
+          // Interior quadrature retains local image colour without edge contamination.
+          const samples=[center,...[a,b,c].map(p=>[(p[0]+center[0])/2,(p[1]+center[1])/2])],rgb=[0,0,0];
+          for(const p of samples){const k=(clamp(Math.round(p[1]),0,h-1)*w+clamp(Math.round(p[0]),0,w-1))*4;for(let ch=0;ch<3;ch++)rgb[ch]+=source.rgba[k+ch]/(255*samples.length);}
+          triangles.push({points:[a,b,c],center,rgb});
+        }
+      }
+      for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+        const a=grid[y*(cols+1)+x],b=grid[y*(cols+1)+x+1],c=grid[(y+1)*(cols+1)+x],d=grid[(y+1)*(cols+1)+x+1];
+        if(dotHash01(x,y,crystal.seed,303)>.5){split(a,b,d,0);split(a,d,c,0);}else{split(a,b,c,0);split(b,d,c,0);}
+      }
+      crystalCache={source:source.luminance,key,triangles,size};return crystalCache;
+    }
+    function generateCrystal(quality='preview'){
+      if(!source.ready)return;
+      const mesh=crystalGeometry(),hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)/255),dark=hex(crystal.shadowColor),light=hex(crystal.lightColor);
+      const css=rgb=>'rgb('+rgb.map(v=>Math.round(clamp(v,0,1)*255)).join(',')+')';
+      const shade=(rgb,v)=>rgb.map(c=>v>=0?c+(1-c)*v:c*(1+v));
+      function spectrum(h){const f=n=>{const k=(n+h/30)%12;return .5-.5*Math.max(-1,Math.min(k-3,9-k,1));};return [f(0),f(8),f(4)];}
+      function color(rgb){
+        const l=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2],t=Math.pow(clamp((l-.5)*crystal.contrast+.5,0,1),crystal.gamma);let out;
+        if(crystal.palette==='duotone')out=dark.map((v,i)=>v+(light[i]-v)*t);
+        else if(crystal.palette==='silver')out=[t*.92+.025,t*.95+.026,t+.03];
+        else if(crystal.palette==='prism'){const hue=(crystal.hue+(1-t)*135)%360;out=spectrum(hue).map(v=>t<.5?v*(.1+1.8*t):v+(1-v)*(t-.5)*1.8);}
+        else out=rgb.map(v=>clamp(v-l+t,0,1));
+        const grey=.2126*out[0]+.7152*out[1]+.0722*out[2];return out.map(v=>clamp(grey+(v-grey)*crystal.saturation,0,1));
+      }
+      const group=document.createElementNS(SVG_NS,'g');group.id='crystal-mosaic';const fragments=[];
+      const lightAngle=crystal.lightAngle*Math.PI/180,lx=Math.cos(lightAngle),ly=Math.sin(lightAngle);
+      const polygon=(p,fill,stroke=0)=>'<polygon points="'+p.map(v=>v.map(n=>n.toFixed(2)).join(',')).join(' ')+'" fill="'+fill+'"'+(stroke?' stroke="'+crystal.backgroundColor+'" stroke-width="'+stroke+'" stroke-linejoin="round"':' stroke="'+fill+'" stroke-width="0.18" stroke-linejoin="round"')+'/>';
+      mesh.triangles.forEach(({points,center,rgb},id)=>{
+        const p=points.map(v=>v.map((x,i)=>center[i]+(x-center[i])*(1-crystal.gap))),inner=p.map(v=>v.map((x,i)=>center[i]+(x-center[i])*(1-crystal.bevel)));
+        const tilt=(dotHash01(id,0,crystal.seed,305)-.5)*crystal.relief*.42,base=color(rgb),face=shade(base,tilt);
+        fragments.push('<g data-crystal="'+id+'">'+polygon(p,css(face),crystal.outline));
+        if(crystal.bevel>0){
+          for(let j=0;j<3;j++){
+            const k=(j+1)%3,mx=(p[j][0]+p[k][0])/2-center[0],my=(p[j][1]+p[k][1])/2-center[1],len=Math.hypot(mx,my)||1;
+            const illumination=(mx*lx+my*ly)/len;
+            const level=illumination*crystal.relief*.65+(illumination>.5?crystal.glint*(illumination-.5)*.65:0);
+            fragments.push(polygon([p[j],p[k],inner[k],inner[j]],css(shade(face,level))));
+          }
+        }
+        fragments.push('</g>');
+      });
+      group.innerHTML=fragments.join('');
+      svg.setAttribute('viewBox',`0 0 ${source.width} ${source.height}`);svg.setAttribute('width',source.width);svg.setAttribute('height',source.height);
+      const nodes=[];
+      if(!crystal.transparent){const bg=document.createElementNS(SVG_NS,'rect');bg.setAttribute('width',source.width);bg.setAttribute('height',source.height);bg.setAttribute('fill',crystal.backgroundColor);nodes.push(bg);}
+      nodes.push(group);svg.replaceChildren(...nodes);$('emptyState').classList.add('hidden');svg.classList.remove('hidden');
+      crystalCount=mesh.triangles.length;latestQuality=quality;$('exportSvgBtn').disabled=false;$('exportPngBtn').disabled=false;
+      updateStatus((quality==='final'?'Final':'Preview')+': '+crystalCount+' кристаллических граней'+(mesh.size>crystal.size+.1?' · безопасный размер '+mesh.size.toFixed(1)+' px':''),true);
+    }
+
+
+    function syncGeneratorUI() {
+      const isDots = state.generator === 'dots';
+      const isPaper = state.generator === 'oldpaper';
+      const isWave = state.generator === 'waves';
+      const isTextLight = state.generator === 'textlight';
+      const isContour = state.generator === 'contour';
+      const isHatch = state.generator === 'hatch';
+      const isCrystal = state.generator === 'crystal';
+      $('crystalControls').classList.toggle('hidden', !isCrystal);
+      $('lineControls').classList.toggle('hidden', isDots || isPaper || isWave || isTextLight || isContour || isHatch || isCrystal); $('dotsControls').classList.toggle('hidden', !isDots); $('radialControls').classList.add('hidden'); $('oldPaperControls').classList.toggle('hidden', !isPaper); $('waveControls').classList.toggle('hidden', !isWave); $('textLightControls').classList.toggle('hidden', !isTextLight); $('contourControls').classList.toggle('hidden', !isContour); $('hatchControls').classList.toggle('hidden', !isHatch); $('lineRadialExtras').classList.toggle('hidden', state.generator !== 'lines' || state.lineMode !== 'radial');
+      $('filterNumber').textContent = isCrystal ? 'Фильтр 08' : isHatch ? 'Фильтр 07' : isContour ? 'Фильтр 06' : isTextLight ? 'Фильтр 05' : isWave ? 'Фильтр 04' : isPaper ? 'Фильтр 03' : isDots ? 'Фильтр 02' : 'Фильтр 01';
+      $('filterTitle').textContent = isCrystal ? 'Crystal Mosaic' : isHatch ? 'Crosshatch Engraving' : isContour ? 'Contour Trace' : isTextLight ? 'Text to Light' : isWave ? 'Wave Interference' : isPaper ? 'Old Paper' : isDots ? 'Chaos Dots' : state.lineMode === 'radial' ? 'Variable Width Radial' : 'Линии переменной ширины';
+      $('generatorSelect').value = state.generator;
+      syncUI(); syncDotsUI(); syncRadialUI(); syncPaperUI(); syncWaveUI(); syncTextLightUI(); syncContourUI(); syncHatchUI(); syncCrystalUI(); paintAllRanges();
+    }
+    function updateStatus(text, ready = false) { $('status').textContent = text; $('statusDot').classList.toggle('ready', ready); }
+    function getLum(x, y) { return source.luminance[clamp(Math.round(y),0,source.height-1) * source.width + clamp(Math.round(x),0,source.width-1)]; }
+    function toneToWidth(luminance) {
+      const range = state.whitePoint - state.blackPoint;
+      const normalized = clamp((luminance - state.blackPoint) / range, 0, 1);
+      const darkness = state.invert ? normalized : 1 - normalized;
+      const safeMax = .96 * state.spacing;
+      const min = Math.min(Math.max(0, state.minWidth), safeMax);
+      const max = clamp(Math.max(0, state.maxWidth), min, safeMax);
+      return min + (max - min) * Math.pow(darkness, state.gamma);
+    }
+    function dotDarkness(luminance) {
+      const range = dots.whitePoint - dots.blackPoint;
+      const normalized = clamp((luminance - dots.blackPoint) / range, 0, 1);
+      return dots.invert ? normalized : 1 - normalized;
+    }
+    function radialWidth(luminance) {
+      const range = radial.whitePoint - radial.blackPoint;
+      const normalized = clamp((luminance - radial.blackPoint) / range, 0, 1);
+      const darkness = radial.invert ? normalized : 1 - normalized;
+      const safeMax = radial.spacing * .94, min = clamp(radial.minWidth, 0, safeMax), max = clamp(radial.maxWidth, min, safeMax);
+      return min + (max - min) * Math.pow(darkness, radial.gamma);
+    }
+    function paperDarkness(luminance) {
+      const range = paper.whitePoint - paper.blackPoint;
+      const normalized = clamp((luminance - paper.blackPoint) / range, 0, 1);
+      return paper.invert ? normalized : 1 - normalized;
+    }
+    function waveTone(luminance) {
+      const range = wave.whitePoint - wave.blackPoint;
+      const normalized = clamp((luminance - wave.blackPoint) / range, 0, 1);
+      return wave.invert ? normalized : 1 - normalized;
+    }
+    function textTone(luminance) {
+      const range = textLight.whitePoint - textLight.blackPoint;
+      const normalized = clamp((luminance - textLight.blackPoint) / range, 0, 1);
+      return textLight.invert ? normalized : 1 - normalized;
+    }
+    function escapeXml(value) { return String(value).replace(/[<>&"']/g, char => ({ '<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;', "'":'&apos;' })[char]); }
+    function noiseHash(x, y, seed) { const value = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453; return value - Math.floor(value); }
+    function perlinNoise(x, y, seed) {
+      const x0 = Math.floor(x), y0 = Math.floor(y), tx = x - x0, ty = y - y0;
+      const fade = value => value * value * value * (value * (value * 6 - 15) + 10);
+      const gradient = (ix, iy, dx, dy) => { const angle = noiseHash(ix, iy, seed) * Math.PI * 2; return Math.cos(angle) * dx + Math.sin(angle) * dy; };
+      const u = fade(tx), v = fade(ty), a = gradient(x0,y0,tx,ty), b = gradient(x0+1,y0,tx-1,ty), c = gradient(x0,y0+1,tx,ty-1), d = gradient(x0+1,y0+1,tx-1,ty-1);
+      return ((a + (b - a) * u) + ((c + (d - c) * u) - (a + (b - a) * u)) * v) * 1.42;
+    }
+    function fieldNoise(x, y) {
+      let sum = 0, amplitude = 1, frequency = 1, total = 0;
+      for (let octave = 0; octave < wave.noiseOctaves; octave++) { let sample = perlinNoise(x * frequency, y * frequency, wave.noiseSeed + octave * 101); if (wave.noiseType === 'ridged') sample = (1 - Math.abs(sample)) * 2 - 1; if (wave.noiseType === 'turbulence') sample = Math.abs(sample) * 2 - 1; sum += sample * amplitude; total += amplitude; amplitude *= .5; frequency *= 2; }
+      return sum / total;
+    }
+    function seededRandom(value) { const raw = Math.sin(value) * 43758.5453123; return raw - Math.floor(raw); }
+    function dotHash01(x, y, seed, salt) {
+      let h = (x | 0) ^ Math.imul((y | 0), 0x27d4eb2d) ^ Math.imul((seed | 0), 0x9e3779b1) ^ Math.imul((salt | 0), 0x85ebca77);
+      h = Math.imul(h ^ (h >>> 15), 0x2545f491); h = Math.imul(h ^ (h >>> 13), 0x27d4eb2f);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+    }
+    function dotValueNoise(x, y, seed) {
+      const x0 = Math.floor(x), y0 = Math.floor(y), tx = x - x0, ty = y - y0, fade = v => v * v * (3 - 2 * v);
+      const a = dotHash01(x0,y0,seed,99), b = dotHash01(x0+1,y0,seed,99), c = dotHash01(x0,y0+1,seed,99), d = dotHash01(x0+1,y0+1,seed,99), u = fade(tx), v = fade(ty);
+      return (a + (b - a) * u) + ((c + (d - c) * u) - (a + (b - a) * u)) * v;
+    }
+    function localEdge(x, y) {
+      const dx = getLum(x + 2, y) - getLum(x - 2, y), dy = getLum(x, y + 2) - getLum(x, y - 2);
+      return clamp(Math.hypot(dx, dy) * 1.8, 0, 1);
+    }
+    function sampleLuminance(center, along) {
+      const radius = Math.floor(state.windowPx / 2);
+      let sum = 0, count = 0;
+      for (let delta = -radius; delta <= radius; delta++) {
+        sum += state.orientation === 'vertical' ? getLum(center + delta, along) : getLum(along, center + delta);
+        count++;
+      }
+      return sum / count;
+    }
+    function gaussianSmooth(values, radius) {
+      if (radius < 1 || values.length < 3) return values;
+      const sigma = Math.max(radius / 2, .65), weights = [];
+      let total = 0;
+      for (let k = -radius; k <= radius; k++) { const w = Math.exp(-.5 * (k / sigma) ** 2); weights.push(w); total += w; }
+      return values.map((_, i) => {
+        let weighted = 0, sum = 0;
+        for (let k = -radius; k <= radius; k++) { const j = clamp(i + k, 0, values.length - 1); const weight = weights[k + radius]; weighted += values[j] * weight; sum += weight; }
+        return weighted / sum;
+      });
+    }
+    function gaussianSmoothCircular(values, radius) {
+      if (radius < 1 || values.length < 4) return values;
+      const sigma = Math.max(radius / 2, .65), weights = [];
+      for (let k = -radius; k <= radius; k++) weights.push(Math.exp(-.5 * (k / sigma) ** 2));
+      return values.map((_, i) => {
+        let weighted = 0, total = 0;
+        for (let k = -radius; k <= radius; k++) { const weight = weights[k + radius], j = ((i + k) % values.length + values.length) % values.length; weighted += values[j] * weight; total += weight; }
+        return weighted / total;
+      });
+    }
+    function samplePositions(length, step) {
+      const positions = [];
+      for (let p = 0; p < length - 1; p += step) positions.push(p);
+      if (positions[positions.length - 1] !== length - 1) positions.push(length - 1);
+      return positions;
+    }
+    function gridCenters() {
+      const crossLength = state.orientation === 'vertical' ? source.width : source.height;
+      const centers = [], offset = state.phase * state.spacing;
+      for (let center = offset; center < crossLength; center += state.spacing) centers.push(center);
+      return centers;
+    }
+    function ribbonPath(center, positions, widths) {
+      const a = [], b = [];
+      positions.forEach((position, i) => {
+        const half = widths[i] / 2;
+        if (state.orientation === 'vertical') { a.push([center - half, position]); b.push([center + half, position]); }
+        else { a.push([position, center - half]); b.push([position, center + half]); }
+      });
+      const n = num => Math.round(num * 100) / 100;
+      const point = p => n(p[0]) + ' ' + n(p[1]);
+      return 'M ' + a.map(point).join(' L ') + ' L ' + b.reverse().map(point).join(' L ') + ' Z';
+    }
+    function clipInfiniteLine(point, direction) {
+      let start = -Infinity, end = Infinity;
+      const clipAxis = (position, delta, min, max) => {
+        if (Math.abs(delta) < 1e-8) return position >= min && position <= max;
+        const a = (min - position) / delta, b = (max - position) / delta;
+        start = Math.max(start, Math.min(a, b)); end = Math.min(end, Math.max(a, b));
+        return start <= end;
+      };
+      return clipAxis(point.x, direction.x, 0, source.width) && clipAxis(point.y, direction.y, 0, source.height) ? [start, end] : null;
+    }
+    function lineSamplePositions(start, end, step) {
+      const values = [start];
+      for (let value = start + step; value < end; value += step) values.push(value);
+      if (values[values.length - 1] !== end) values.push(end);
+      return values;
+    }
+    function sampleRotatedLine(point, normal) {
+      const radius = Math.floor(state.windowPx / 2);
+      let sum = 0, count = 0;
+      for (let delta = -radius; delta <= radius; delta++) { sum += getLum(point.x + normal.x * delta, point.y + normal.y * delta); count++; }
+      return sum / count;
+    }
+    function rotatedRibbonPath(origin, direction, normal, positions, widths) {
+      const edgeA = [], edgeB = [];
+      positions.forEach((t, index) => {
+        const x = origin.x + direction.x * t, y = origin.y + direction.y * t, half = widths[index] / 2;
+        edgeA.push([x - normal.x * half, y - normal.y * half]); edgeB.push([x + normal.x * half, y + normal.y * half]);
+      });
+      const n = value => Math.round(value * 100) / 100, point = p => n(p[0]) + ' ' + n(p[1]);
+      return 'M ' + edgeA.map(point).join(' L ') + ' L ' + edgeB.reverse().map(point).join(' L ') + ' Z';
+    }
+    function generateVariableWidthLines(quality = 'preview') {
+      if (!source.ready) return;
+      if (state.whitePoint <= state.blackPoint) { updateStatus('Белая точка должна быть больше чёрной'); return; }
+      const angle = state.lineAngle * Math.PI / 180, direction = { x:Math.cos(angle), y:Math.sin(angle) }, normal = { x:-Math.sin(angle), y:Math.cos(angle) };
+      const imageCenter = { x:source.width / 2, y:source.height / 2 };
+      const projections = [[0,0],[source.width,0],[0,source.height],[source.width,source.height]].map(([x,y]) => (x - imageCenter.x) * normal.x + (y - imageCenter.y) * normal.y);
+      const minProjection = Math.min(...projections), maxProjection = Math.max(...projections);
+      const requestedStep = Math.max(1, state.sampleStepPx * (quality === 'final' ? 1 : state.previewFactor));
+      const estimatedLines = Math.ceil((maxProjection - minProjection) / Math.max(1, state.spacing)) + 2;
+      const actualStep = protectedStep(requestedStep, estimatedLines * Math.hypot(source.width, source.height), RENDER_BUDGET.ribbons);
+      const smoothingRadius = Math.round(state.smoothPx / actualStep);
+      const paths = [];
+      for (let projection = minProjection + state.phase * state.spacing; projection <= maxProjection; projection += state.spacing) {
+        const origin = { x:imageCenter.x + normal.x * projection, y:imageCenter.y + normal.y * projection };
+        const bounds = clipInfiniteLine(origin, direction); if (!bounds) continue;
+        const positions = lineSamplePositions(bounds[0], bounds[1], actualStep);
+        const widths = positions.map(t => toneToWidth(sampleRotatedLine({ x:origin.x + direction.x * t, y:origin.y + direction.y * t }, normal)));
+        paths.push(rotatedRibbonPath(origin, direction, normal, positions, gaussianSmooth(widths, smoothingRadius)));
+      }
+      latestPaths = paths; latestQuality = quality; renderSvg(); $('exportSvgBtn').disabled = false; $('exportPngBtn').disabled = false;
+      updateStatus((quality === 'final' ? 'Точный Final' : 'Быстрый Preview') + ': ' + paths.length + ' векторных лент' + protectionSuffix(actualStep, requestedStep), true);
+    }
+    function syncRadialWithLineSettings() {
+      radial.centerX = state.radialCenterX; radial.centerY = state.radialCenterY; radial.phase = state.phase;
+      radial.spacing = state.spacing; radial.minWidth = state.minWidth; radial.maxWidth = state.maxWidth; radial.gamma = state.gamma;
+      radial.blackPoint = state.blackPoint; radial.whitePoint = state.whitePoint; radial.smoothPx = state.smoothPx; radial.sampleStepPx = state.sampleStepPx;
+      radial.invert = state.invert; radial.previewFactor = state.previewFactor; radial.fillColor = state.fillColor; radial.backgroundColor = state.backgroundColor;
+    }
+    function generate(quality = 'preview') {
+      // A queued preview must never replace a freshly rendered Final or export.
+      if (previewFrameHandle !== null) cancelAnimationFrame(previewFrameHandle);
+      previewFrameHandle = null;
+      frameRequested = false;
+      if (state.generator === 'dots') { generateDots(quality); return; }
+      if (state.generator === 'radial') { generateRadial(quality); return; }
+      if (state.generator === 'oldpaper') { generateOldPaper(quality); return; }
+      if (state.generator === 'waves') { generateWaveInterference(quality); return; }
+      if (state.generator === 'textlight') { generateTextToLight(quality); return; }
+      if (state.generator === 'contour') { generateContourTrace(quality); return; }
+      if (state.generator === 'hatch') { generateHatch(quality); return; }
+      if (state.generator === 'crystal') { generateCrystal(quality); return; }
+      if (state.generator === 'lines') { if (state.lineMode === 'radial') { syncRadialWithLineSettings(); generateRadial(quality); } else generateVariableWidthLines(quality); return; }
+      if (!source.ready) return;
+      if (state.whitePoint <= state.blackPoint) { updateStatus('Белая точка должна быть больше чёрной'); return; }
+      const baseStep = Math.max(1, state.sampleStepPx);
+      const actualStep = quality === 'final' ? baseStep : baseStep * state.previewFactor;
+      const axisLength = state.orientation === 'vertical' ? source.height : source.width;
+      const positions = samplePositions(axisLength, actualStep);
+      const radius = Math.round(state.smoothPx / actualStep);
+      latestPaths = gridCenters().map(center => {
+        const widths = positions.map(position => toneToWidth(sampleLuminance(center, position)));
+        return ribbonPath(center, positions, gaussianSmooth(widths, radius));
+      });
+      latestQuality = quality;
+      renderSvg();
+      $('exportSvgBtn').disabled = false; $('exportPngBtn').disabled = false;
+      updateStatus((quality === 'final' ? 'Точный Final' : 'Быстрый Preview') + ': ' + latestPaths.length + ' векторных лент', true);
+    }
+    function generateDots(quality = 'preview') {
+      if (!source.ready) return;
+      if (dots.whitePoint <= dots.blackPoint) { updateStatus('Белая точка должна быть больше чёрной'); return; }
+      const factor = quality === 'final' ? 1 : dots.previewFactor;
+      const requestedStep = Math.max(4, dots.spacing * factor), generated = [];
+      const cx = dots.centerX * source.width, cy = dots.centerY * source.height, maxDim = Math.max(source.width, source.height);
+      const overscanPx = dots.overscan * maxDim, swirlRadiusPx = Math.max(1, dots.swirlRadius * Math.min(source.width, source.height));
+      const coveredArea = (source.width + overscanPx * 2) * (source.height + overscanPx * 2);
+      const step = Math.max(requestedStep, Math.ceil(Math.sqrt(coveredArea / RENDER_BUDGET.dots)));
+      const jitterDistance = dots.jitter * step;
+      const minCol = Math.floor(-overscanPx / step) - 2, maxCol = Math.ceil((source.width + overscanPx) / step) + 2;
+      const minRow = Math.floor(-overscanPx / step) - 2, maxRow = Math.ceil((source.height + overscanPx) / step) + 2;
+      for (let row = minRow; row <= maxRow; row++) {
+        for (let col = minCol; col <= maxCol; col++) {
+          const x = col * step, y = row * step;
+          const jx = (dotHash01(col,row,dots.seed,1) * 2 - 1) * jitterDistance;
+          const jy = (dotHash01(col,row,dots.seed,2) * 2 - 1) * jitterDistance;
+          let px = x + jx, py = y + jy;
+          if (dots.flowMode === 'swirl') {
+            const dx = px - cx, dy = py - cy, distance = Math.hypot(dx, dy), falloff = Math.exp(-distance / swirlRadiusPx);
+            const angle = (dots.swirlStrength * Math.PI / 180) * falloff, cos = Math.cos(angle), sin = Math.sin(angle);
+            px = cx + dx * cos - dy * sin; py = cy + dx * sin + dy * cos;
+          } else if (dots.flowMode === 'noise') {
+            const field = dotValueNoise(px / dots.noiseScale, py / dots.noiseScale, dots.seed);
+            const angle = field * Math.PI * 2;
+            px += Math.cos(angle) * dots.flowStrength; py += Math.sin(angle) * dots.flowStrength;
+          }
+          const edgeAllowance = dots.radius * 1.7;
+          if (px < -edgeAllowance || px > source.width + edgeAllowance || py < -edgeAllowance || py > source.height + edgeAllowance) continue;
+          const darkness = dotDarkness(getLum(px, py));
+          const edge = localEdge(px, py);
+          const organicNoise = (dotHash01(col,row,dots.seed,3) - .5) * dots.noise;
+          const chance = clamp(dots.density * Math.pow(darkness, dots.gamma) + dots.edgeBoost * edge + organicNoise, 0, 1);
+          if (dotHash01(col,row,dots.seed,4) > chance) continue;
+          const variance = 1 + (dotHash01(col,row,dots.seed,5) - .5) * 2 * dots.variation;
+          const radius = Math.max(.15, dots.radius * variance * (.84 + .16 * darkness));
+          generated.push({ x:px, y:py, radius });
+        }
+      }
+      latestDotCount = generated.length; latestQuality = quality; renderDotsSvg(generated);
+      $('exportSvgBtn').disabled = false; $('exportPngBtn').disabled = false;
+      updateStatus((quality === 'final' ? 'Точный Final' : 'Быстрый Preview') + ': ' + generated.length + ' векторных точек' + protectionSuffix(step, requestedStep), true);
+    }
+    function generateRadial(quality = 'preview') {
+      if (!source.ready) return;
+      if (radial.whitePoint <= radial.blackPoint) { updateStatus('Белая точка должна быть больше чёрной'); return; }
+      const cx = radial.centerX * source.width, cy = radial.centerY * source.height;
+      const farthest = Math.max(Math.hypot(cx, cy), Math.hypot(source.width - cx, cy), Math.hypot(cx, source.height - cy), Math.hypot(source.width - cx, source.height - cy));
+      const requestedStep = Math.max(1, radial.sampleStepPx * (quality === 'final' ? 1 : radial.previewFactor));
+      const estimatedSamples = Math.PI * farthest * farthest / Math.max(1, radial.spacing) + 32;
+      const actualStep = protectedStep(requestedStep, estimatedSamples, RENDER_BUDGET.radial);
+      const smoothingRadius = Math.round(radial.smoothPx / actualStep), paths = [];
+      let radius = Math.max(.5, radial.phase * radial.spacing);
+      for (; radius <= farthest + radial.spacing; radius += radial.spacing) {
+        const count = Math.max(18, Math.ceil((Math.PI * 2 * Math.max(radius, radial.spacing)) / actualStep));
+        const angles = Array.from({ length:count }, (_, i) => (i / count) * Math.PI * 2);
+        const widths = angles.map(angle => radialWidth(getLum(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle))));
+        const smoothed = gaussianSmoothCircular(widths, smoothingRadius), outer = [], inner = [];
+        angles.forEach((angle, i) => {
+          const half = smoothed[i] / 2, out = radius + half, inside = Math.max(.08, radius - half);
+          outer.push([cx + out * Math.cos(angle), cy + out * Math.sin(angle)]);
+          inner.push([cx + inside * Math.cos(angle), cy + inside * Math.sin(angle)]);
+        });
+        const n = value => Math.round(value * 100) / 100, point = p => n(p[0]) + ' ' + n(p[1]);
+        // Two independently closed loops form an annulus. Connecting the loops with a single path
+        // creates a radial bridge at the seam; when every ring shares that seam it becomes a visible line.
+        paths.push('M ' + outer.map(point).join(' L ') + ' Z M ' + inner.reverse().map(point).join(' L ') + ' Z');
+      }
+      latestPaths = paths; latestRadialCount = paths.length; latestQuality = quality; renderRadialSvg();
+      $('exportSvgBtn').disabled = false; $('exportPngBtn').disabled = false;
+      updateStatus((quality === 'final' ? 'Точный Final' : 'Быстрый Preview') + ': ' + paths.length + ' радиальных лент' + protectionSuffix(actualStep, requestedStep), true);
+    }
+    function generateOldPaper(quality = 'preview') {
+      if (!source.ready) return;
+      if (paper.whitePoint <= paper.blackPoint) { updateStatus('Белая точка должна быть больше чёрной'); return; }
+      const factor = quality === 'final' ? 1 : paper.previewFactor;
+      const requestedStep = Math.max(3, paper.spacing * factor);
+      const radians = paper.angle * Math.PI / 180, cos = Math.cos(radians), sin = Math.sin(radians);
+      const cx = source.width / 2, cy = source.height / 2;
+      const rawDiagonal = Math.hypot(source.width, source.height) / 2 + requestedStep;
+      const step = Math.max(requestedStep, Math.ceil((2 * rawDiagonal) / Math.sqrt(RENDER_BUDGET.paper)));
+      const diagonal = Math.hypot(source.width, source.height) / 2 + step;
+      const inkDots = [], rows = Math.ceil((2 * diagonal) / step);
+      for (let row = 0, v = -diagonal; row <= rows; row++, v += step) {
+        for (let col = 0, u = -diagonal; col <= rows; col++, u += step) {
+          const key = paper.seed + row * 75193 + col * 31847;
+          const jitter = paper.jitter * step;
+          const x = cx + u * cos - v * sin + (seededRandom(key + 1) - .5) * 2 * jitter;
+          const y = cy + u * sin + v * cos + (seededRandom(key + 2) - .5) * 2 * jitter;
+          if (x < -step || x > source.width + step || y < -step || y > source.height + step) continue;
+          const grain = (seededRandom(key + 3) - .5) * paper.grain;
+          const darkness = clamp(paperDarkness(getLum(x, y)) + grain, 0, 1);
+          const radius = clamp(paper.minRadius + (paper.maxRadius - paper.minRadius) * Math.sqrt(Math.pow(darkness, paper.gamma)) + paper.inkSpread, 0, step * .49);
+          if (radius > .08) inkDots.push({ x, y, radius });
+        }
+      }
+      latestPaperCount = inkDots.length; latestQuality = quality; renderPaperSvg(inkDots);
+      $('exportSvgBtn').disabled = false; $('exportPngBtn').disabled = false;
+      updateStatus((quality === 'final' ? 'Точный Final' : 'Быстрый Preview') + ': ' + inkDots.length + ' печатных точек' + protectionSuffix(step, requestedStep), true);
+    }
+    function generateWaveInterference(quality = 'preview') {
+      if (!source.ready) return;
+      if (wave.whitePoint <= wave.blackPoint) { updateStatus('Белая точка должна быть больше чёрной'); return; }
+      const angle = wave.angle * Math.PI / 180, direction = { x:Math.cos(angle), y:Math.sin(angle) }, normal = { x:-Math.sin(angle), y:Math.cos(angle) };
+      const imageCenter = { x:source.width / 2, y:source.height / 2 };
+      const projections = [[0,0],[source.width,0],[0,source.height],[source.width,source.height]].map(([x,y]) => (x - imageCenter.x) * normal.x + (y - imageCenter.y) * normal.y);
+      const minProjection = Math.min(...projections), maxProjection = Math.max(...projections);
+      const requestedStep = Math.max(1, 2 * (quality === 'final' ? 1 : wave.previewFactor));
+      const estimatedLines = Math.ceil((maxProjection - minProjection) / Math.max(1, wave.spacing)) + 2;
+      const actualStep = protectedStep(requestedStep, estimatedLines * Math.hypot(source.width, source.height), RENDER_BUDGET.waves);
+      const smoothingRadius = Math.round(wave.smoothPx / actualStep), phase = wave.phase * Math.PI / 180, paths = [];
+      let lineIndex = 0;
+      for (let projection = minProjection + wave.spacing * .5; projection <= maxProjection; projection += wave.spacing, lineIndex++) {
+        const origin = { x:imageCenter.x + normal.x * projection, y:imageCenter.y + normal.y * projection }, bounds = clipInfiniteLine(origin, direction);
+        if (!bounds) continue;
+        const positions = lineSamplePositions(bounds[0], bounds[1], actualStep), tones = [], widths = [], offsets = [];
+        positions.forEach(t => {
+          // Tone is always read from the unwarped source grid. The wave field below only bends
+          // the ribbon paths, so the image remains spatially recognisable beneath organic lines.
+          const base = { x:origin.x + direction.x * t, y:origin.y + direction.y * t }, tone = waveTone(sampleRotatedLine(base, normal));
+          const tonalWidth = .5 + (tone - .5) * wave.imageInfluence;
+          tones.push(tone); widths.push(wave.minWidth + (wave.maxWidth - wave.minWidth) * Math.pow(clamp(tonalWidth, 0, 1), wave.gamma));
+          const carrier = Math.sin((t / wave.wavelength) * Math.PI * 2 + phase + lineIndex * .23);
+          const secondary = Math.sin((t / wave.wavelength) * Math.PI * 2.27 - phase + lineIndex * .61) * wave.interference;
+          const field = fieldNoise(base.x / wave.noiseScale, base.y / wave.noiseScale);
+          // Deliberately independent from tone: this is a path-only flow field, not an image warp.
+          offsets.push(wave.amplitude * (carrier + secondary) + field * wave.noiseStrength);
+        });
+        const smoothedWidths = gaussianSmooth(widths, smoothingRadius), edgeA = [], edgeB = [];
+        positions.forEach((t, i) => {
+          const half = smoothedWidths[i] / 2, centerX = origin.x + direction.x * t + normal.x * offsets[i], centerY = origin.y + direction.y * t + normal.y * offsets[i];
+          edgeA.push([centerX - normal.x * half, centerY - normal.y * half]); edgeB.push([centerX + normal.x * half, centerY + normal.y * half]);
+        });
+        const n = value => Math.round(value * 100) / 100, point = p => n(p[0]) + ' ' + n(p[1]);
+        paths.push('M ' + edgeA.map(point).join(' L ') + ' L ' + edgeB.reverse().map(point).join(' L ') + ' Z');
+      }
+      latestPaths = paths; latestWaveCount = paths.length; latestQuality = quality; renderWaveSvg(); $('exportSvgBtn').disabled = false; $('exportPngBtn').disabled = false;
+      updateStatus((quality === 'final' ? 'Точный Final' : 'Быстрый Preview') + ': ' + paths.length + ' волновых лент' + protectionSuffix(actualStep, requestedStep), true);
+    }
+    function generateTextToLight(quality = 'preview') {
+      if (!source.ready) return;
+      if (textLight.whitePoint <= textLight.blackPoint) { updateStatus('Белая точка должна быть больше чёрной'); return; }
+      const qualityFactor = quality === 'final' ? 1 : textLight.previewFactor;
+      const requestedFontSize = Math.max(4, textLight.fontSize * qualityFactor);
+      let fontSize = requestedFontSize, rowStep = Math.max(4, fontSize * textLight.lineHeight), columnStep = Math.max(3, fontSize * (.58 + textLight.tracking));
+      const estimatedGlyphs = Math.ceil(source.width / columnStep) * Math.ceil(source.height / rowStep);
+      if (estimatedGlyphs > RENDER_BUDGET.text) {
+        fontSize *= Math.sqrt(estimatedGlyphs / RENDER_BUDGET.text);
+        rowStep = Math.max(4, fontSize * textLight.lineHeight);
+        columnStep = Math.max(3, fontSize * (.58 + textLight.tracking));
+      }
+      const repeatChars = Array.from(textLight.content || 'TEXT '), paletteChars = Array.from(textLight.glyphs || ' .:-=+*#%@');
+      const chars = textLight.mode === 'palette' ? paletteChars : repeatChars;
+      const safeChars = chars.length ? chars : ['#'];
+      let body = '', count = 0, sequence = 0;
+      for (let row = 0, y = rowStep * .5; y < source.height + rowStep; row++, y += rowStep) {
+        for (let col = 0, x = columnStep * .5; x < source.width + columnStep; col++, x += columnStep, sequence++) {
+          const tone = Math.pow(textTone(getLum(x, y)), textLight.gamma);
+          const glyphIndex = textLight.mode === 'palette' ? Math.round(tone * (safeChars.length - 1)) : sequence % safeChars.length;
+          const character = safeChars[clamp(glyphIndex, 0, safeChars.length - 1)];
+          const opacity = textLight.minOpacity + (1 - textLight.minOpacity) * tone;
+          if (opacity < .015 || character === ' ') continue;
+          const jitter = textLight.jitter * fontSize, px = x + (dotHash01(col,row,textLight.seed,31) - .5) * 2 * jitter, py = y + (dotHash01(col,row,textLight.seed,32) - .5) * 2 * jitter;
+          const size = fontSize * (.5 + .5 * tone);
+          body += `<text x="${px.toFixed(2)}" y="${py.toFixed(2)}" font-size="${size.toFixed(2)}" opacity="${opacity.toFixed(3)}" transform="rotate(${textLight.angle} ${px.toFixed(2)} ${py.toFixed(2)})">${escapeXml(character)}</text>`;
+          count++;
+        }
+      }
+      latestTextCount = count; latestQuality = quality; renderTextLightSvg(body);
+      $('exportSvgBtn').disabled = false; $('exportPngBtn').disabled = false;
+      updateStatus((quality === 'final' ? 'Точный Final' : 'Быстрый Preview') + ': ' + count + ' векторных символов' + (fontSize > requestedFontSize ? ' · безопасная детализация' : ''), true);
+    }
+    function contourTone(luminance) {
+      const range = contour.whitePoint - contour.blackPoint;
+      const normalized = clamp((luminance - contour.blackPoint) / range, 0, 1);
+      return contour.invert ? normalized : 1 - normalized;
+    }
+    function contourLuminance(x, y) {
+      if (!contour.blur) return getLum(x, y);
+      const radius = contour.blur;
+      // A compact cross-shaped blur keeps edges recognisable while removing small noise.
+      return (getLum(x, y) * 4 + getLum(x - radius, y) + getLum(x + radius, y) + getLum(x, y - radius) + getLum(x, y + radius)) / 8;
+    }
+    function generateContourTrace(quality = 'preview') {
+      if (!source.ready) return;
+      if (contour.whitePoint <= contour.blackPoint) { updateStatus('Белая точка должна быть больше чёрной'); return; }
+      const factor = quality === 'final' ? 1 : contour.previewFactor;
+      const requestedStep = Math.max(3, contour.cellSize * factor);
+      const actualStep = Math.max(requestedStep, Math.ceil(Math.sqrt(source.width * source.height * contour.levels / RENDER_BUDGET.contours)));
+      const columns = Math.ceil(source.width / actualStep), rows = Math.ceil(source.height / actualStep);
+      const values = new Float32Array((columns + 1) * (rows + 1));
+      for (let row = 0; row <= rows; row++) for (let col = 0; col <= columns; col++) values[row * (columns + 1) + col] = contourTone(contourLuminance(Math.min(source.width, col * actualStep), Math.min(source.height, row * actualStep)));
+      const segmentTable = [[], [[3,0]], [[0,1]], [[3,1]], [[1,2]], [[3,0],[1,2]], [[0,2]], [[3,2]], [[2,3]], [[0,2]], [[0,1],[2,3]], [[1,2]], [[3,1]], [[0,1]], [[3,0]], []];
+      const paths = []; let segments = 0;
+      const point = (x, y) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+      for (let levelIndex = 0; levelIndex < contour.levels; levelIndex++) {
+        const threshold = Math.pow((levelIndex + 1) / (contour.levels + 1), contour.gamma);
+        let d = '';
+        for (let row = 0; row < rows; row++) {
+          const y0 = row * actualStep, y1 = Math.min(source.height, (row + 1) * actualStep);
+          for (let col = 0; col < columns; col++) {
+            const x0 = col * actualStep, x1 = Math.min(source.width, (col + 1) * actualStep);
+            const a = values[row * (columns + 1) + col], b = values[row * (columns + 1) + col + 1], c = values[(row + 1) * (columns + 1) + col + 1], e = values[(row + 1) * (columns + 1) + col];
+            const mask = (a >= threshold ? 1 : 0) | (b >= threshold ? 2 : 0) | (c >= threshold ? 4 : 0) | (e >= threshold ? 8 : 0);
+            const pairs = segmentTable[mask]; if (!pairs.length) continue;
+            const edgePoint = edge => {
+              let v0, v1, px0, py0, px1, py1;
+              if (edge === 0) { v0=a; v1=b; px0=x0; py0=y0; px1=x1; py1=y0; }
+              else if (edge === 1) { v0=b; v1=c; px0=x1; py0=y0; px1=x1; py1=y1; }
+              else if (edge === 2) { v0=e; v1=c; px0=x0; py0=y1; px1=x1; py1=y1; }
+              else { v0=a; v1=e; px0=x0; py0=y0; px1=x0; py1=y1; }
+              const t = clamp((threshold - v0) / (v1 - v0 || 1), 0, 1);
+              let x = px0 + (px1 - px0) * t, y = py0 + (py1 - py0) * t;
+              if (contour.jitter) {
+                const scale = Math.max(1, contour.noiseScale), amount = contour.jitter * actualStep;
+                x += perlinNoise(x / scale, y / scale, contour.seed) * amount;
+                y += perlinNoise((x + 91) / scale, (y - 47) / scale, contour.seed + 79) * amount;
+              }
+              return [x, y];
+            };
+            pairs.forEach(([first, second]) => { const p1 = edgePoint(first), p2 = edgePoint(second); d += `M ${point(p1[0],p1[1])} L ${point(p2[0],p2[1])} `; segments++; });
+          }
+        }
+        if (d) paths.push(d);
+      }
+      latestContourCount = segments; latestQuality = quality; renderContourSvg(paths);
+      $('exportSvgBtn').disabled = false; $('exportPngBtn').disabled = false;
+      updateStatus((quality === 'final' ? 'Точный Final' : 'Быстрый Preview') + ': ' + segments + ' контурных сегментов' + protectionSuffix(actualStep, requestedStep), true);
+    }
+    function renderSvg() {
+      svg.setAttribute('viewBox', `0 0 ${source.width} ${source.height}`);
+      svg.setAttribute('width', source.width);
+      svg.setAttribute('height', source.height);
+      const background = document.createElementNS(SVG_NS, 'rect');
+      background.setAttribute('width', source.width); background.setAttribute('height', source.height); background.setAttribute('fill', state.backgroundColor);
+      const group = document.createElementNS(SVG_NS, 'g'); group.setAttribute('id', 'ribbons'); group.setAttribute('fill', state.fillColor);
+      const fragment = document.createDocumentFragment(); fragment.append(background, group);
+      latestPaths.forEach(d => { const path = document.createElementNS(SVG_NS, 'path'); path.setAttribute('d', d); group.append(path); });
+      svg.replaceChildren(fragment);
+      $('emptyState').classList.add('hidden'); svg.classList.remove('hidden');
+    }
+    function renderDotsSvg(circles) {
+      svg.setAttribute('viewBox', `0 0 ${source.width} ${source.height}`); svg.setAttribute('width', source.width); svg.setAttribute('height', source.height);
+      const background = document.createElementNS(SVG_NS, 'rect');
+      background.setAttribute('width', source.width); background.setAttribute('height', source.height); background.setAttribute('fill', dots.backgroundColor);
+      const group = document.createElementNS(SVG_NS, 'g'); group.setAttribute('id', 'dots'); group.setAttribute('fill', dots.fillColor);
+      circles.forEach(dot => { const circle = document.createElementNS(SVG_NS, 'circle'); circle.setAttribute('cx', dot.x.toFixed(2)); circle.setAttribute('cy', dot.y.toFixed(2)); circle.setAttribute('r', dot.radius.toFixed(2)); group.append(circle); });
+      svg.replaceChildren(background, group); $('emptyState').classList.add('hidden'); svg.classList.remove('hidden');
+    }
+    function renderRadialSvg() {
+      svg.setAttribute('viewBox', `0 0 ${source.width} ${source.height}`); svg.setAttribute('width', source.width); svg.setAttribute('height', source.height);
+      const background = document.createElementNS(SVG_NS, 'rect');
+      background.setAttribute('width', source.width); background.setAttribute('height', source.height); background.setAttribute('fill', radial.backgroundColor);
+      const group = document.createElementNS(SVG_NS, 'g'); group.setAttribute('id', 'radial-ribbons'); group.setAttribute('fill', radial.fillColor);
+      latestPaths.forEach(d => { const path = document.createElementNS(SVG_NS, 'path'); path.setAttribute('d', d); path.setAttribute('fill-rule', 'evenodd'); group.append(path); });
+      svg.replaceChildren(background, group); $('emptyState').classList.add('hidden'); svg.classList.remove('hidden');
+    }
+    function renderPaperSvg(inkDots) {
+      svg.setAttribute('viewBox', `0 0 ${source.width} ${source.height}`); svg.setAttribute('width', source.width); svg.setAttribute('height', source.height);
+      const background = document.createElementNS(SVG_NS, 'rect');
+      background.setAttribute('width', source.width); background.setAttribute('height', source.height); background.setAttribute('fill', paper.backgroundColor);
+      const group = document.createElementNS(SVG_NS, 'g'); group.setAttribute('id', 'paper-halftone'); group.setAttribute('fill', paper.inkColor);
+      inkDots.forEach(dot => {
+        const mark = paper.shape === 'circle' ? document.createElementNS(SVG_NS, 'circle') : document.createElementNS(SVG_NS, 'rect');
+        if (paper.shape === 'circle') { mark.setAttribute('cx', dot.x.toFixed(2)); mark.setAttribute('cy', dot.y.toFixed(2)); mark.setAttribute('r', dot.radius.toFixed(2)); }
+        else { mark.setAttribute('x', (dot.x - dot.radius).toFixed(2)); mark.setAttribute('y', (dot.y - dot.radius).toFixed(2)); mark.setAttribute('width', (dot.radius * 2).toFixed(2)); mark.setAttribute('height', (dot.radius * 2).toFixed(2)); if (paper.shape === 'diamond') mark.setAttribute('transform', `rotate(45 ${dot.x.toFixed(2)} ${dot.y.toFixed(2)})`); }
+        group.append(mark);
+      });
+      svg.replaceChildren(background, group); $('emptyState').classList.add('hidden'); svg.classList.remove('hidden');
+    }
+    function renderWaveSvg() {
+      svg.setAttribute('viewBox', `0 0 ${source.width} ${source.height}`); svg.setAttribute('width', source.width); svg.setAttribute('height', source.height);
+      const background = document.createElementNS(SVG_NS, 'rect'); background.setAttribute('width', source.width); background.setAttribute('height', source.height); background.setAttribute('fill', wave.backgroundColor);
+      const group = document.createElementNS(SVG_NS, 'g'); group.setAttribute('id', 'wave-interference'); group.setAttribute('fill', wave.fillColor);
+      latestPaths.forEach(d => { const path = document.createElementNS(SVG_NS, 'path'); path.setAttribute('d', d); group.append(path); });
+      svg.replaceChildren(background, group); $('emptyState').classList.add('hidden'); svg.classList.remove('hidden');
+    }
+    function renderTextLightSvg(body) {
+      svg.setAttribute('viewBox', `0 0 ${source.width} ${source.height}`); svg.setAttribute('width', source.width); svg.setAttribute('height', source.height);
+      const background = document.createElementNS(SVG_NS, 'rect'); background.setAttribute('width', source.width); background.setAttribute('height', source.height); background.setAttribute('fill', textLight.backgroundColor);
+      const group = document.createElementNS(SVG_NS, 'g'); group.setAttribute('id', 'text-to-light'); group.setAttribute('fill', textLight.fillColor); group.setAttribute('font-family', 'Arial, Helvetica, sans-serif'); group.setAttribute('font-weight', textLight.weight); group.setAttribute('text-anchor', 'middle'); group.setAttribute('dominant-baseline', 'middle');
+      group.innerHTML = body; svg.replaceChildren(background, group); $('emptyState').classList.add('hidden'); svg.classList.remove('hidden');
+    }
+    function renderContourSvg(paths) {
+      svg.setAttribute('viewBox', `0 0 ${source.width} ${source.height}`); svg.setAttribute('width', source.width); svg.setAttribute('height', source.height);
+      const background = document.createElementNS(SVG_NS, 'rect'); background.setAttribute('width', source.width); background.setAttribute('height', source.height); background.setAttribute('fill', contour.backgroundColor);
+      const group = document.createElementNS(SVG_NS, 'g'); group.setAttribute('id', 'contour-trace'); group.setAttribute('fill', 'none'); group.setAttribute('stroke', contour.fillColor); group.setAttribute('stroke-width', contour.lineWidth); group.setAttribute('stroke-linecap', 'round'); group.setAttribute('stroke-linejoin', 'round'); group.setAttribute('opacity', contour.opacity);
+      paths.forEach(d => { const path = document.createElementNS(SVG_NS, 'path'); path.setAttribute('d', d); group.append(path); });
+      svg.replaceChildren(background, group); $('emptyState').classList.add('hidden'); svg.classList.remove('hidden');
+    }
+    function schedulePreview() {
+      if (!source.ready || frameRequested) return;
+      latestQuality = 'stale';
+      frameRequested = true;
+      previewFrameHandle = requestAnimationFrame(() => { previewFrameHandle = null; frameRequested = false; generate('preview'); });
+    }
+    async function loadSource(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      updateStatus('Чтение изображения…');
+      try {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, MAX_ANALYSIS_SIDE / Math.max(bitmap.width, bitmap.height));
+        source.width = Math.max(1, Math.round(bitmap.width * scale)); source.height = Math.max(1, Math.round(bitmap.height * scale)); source.name = file.name;
+        canvas.width = source.width; canvas.height = source.height;
+        ctx.fillStyle = state.backgroundColor; ctx.fillRect(0, 0, source.width, source.height); ctx.drawImage(bitmap, 0, 0, source.width, source.height); bitmap.close();
+        const data = ctx.getImageData(0, 0, source.width, source.height).data;
+        source.rgba = data;
+        source.luminance = new Float32Array(source.width * source.height);
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) source.luminance[p] = (.2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2]) / 255;
+        source.ready = true;
+        const cross = source.width;
+        state.spacing = Math.max(5, Math.round(cross / 24)); state.minWidth = +(state.spacing * .09).toFixed(1); state.maxWidth = +(state.spacing * .82).toFixed(1);
+        dots.spacing = Math.max(6, Math.round(cross / 55)); dots.radius = +(dots.spacing * .18).toFixed(1); dots.noiseScale = Math.max(30, Math.round(Math.max(source.width, source.height) / 8)); dots.flowStrength = Math.max(10, Math.round(Math.min(source.width, source.height) * .025));
+        radial.spacing = Math.max(6, Math.round(cross / 48)); radial.minWidth = +(radial.spacing * .09).toFixed(1); radial.maxWidth = +(radial.spacing * .78).toFixed(1);
+        paper.spacing = Math.max(5, Math.round(cross / 90)); paper.maxRadius = +(paper.spacing * .46).toFixed(1);
+        wave.spacing = Math.max(7, Math.round(cross / 42)); wave.minWidth = +(wave.spacing * .07).toFixed(1); wave.maxWidth = +(wave.spacing * .7).toFixed(1); wave.wavelength = Math.max(24, Math.round(cross / 7));
+        textLight.fontSize = Math.max(7, Math.round(cross / 72));
+        $('spacing').max = Math.max(160, Math.round(cross / 2)); $('dotSpacing').max = Math.max(60, Math.round(cross / 10)); $('radialSpacing').max = Math.max(100, Math.round(cross / 3)); $('paperSpacing').max = Math.max(60, Math.round(cross / 8)); $('waveSpacing').max = Math.max(100, Math.round(cross / 3)); $('waveLength').max = Math.max(360, cross * 2);
+        $('sourceName').textContent = file.name; $('imageInfo').textContent = `${source.width} × ${source.height}px` + (scale < 1 ? ' · preview buffer' : '');
+        syncGeneratorUI(); generate('preview');
+      } catch (error) { console.error(error); updateStatus('Не удалось прочитать изображение'); }
+    }
+    function exportFilename(suffix) { return (source.name.replace(/\.[^.]+$/, '') || 'lineworks') + suffix; }
+    function currentSvgXml() {
+      const clone = svg.cloneNode(true); clone.setAttribute('xmlns', SVG_NS); clone.setAttribute('version', '1.1');
+      return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+    }
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url; link.download = filename; document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function exportSvg() {
+      if (!source.ready) return;
+      if (latestQuality !== 'final') generate('final');
+      const blob = new Blob([currentSvgXml()], { type:'image/svg+xml;charset=utf-8' });
+      downloadBlob(blob, exportFilename(state.generator === 'crystal' ? '-crystal-mosaic.svg' : state.generator === 'hatch' ? '-crosshatch.svg' : '-halftone.svg'));
+      const count = state.generator === 'crystal' ? crystalCount + ' кристаллических граней' : state.generator === 'dots' ? latestDotCount + ' векторных точек' : state.generator === 'lines' && state.lineMode === 'radial' ? latestRadialCount + ' радиальных лент' : state.generator === 'oldpaper' ? latestPaperCount + ' печатных точек' : state.generator === 'waves' ? latestWaveCount + ' волновых лент' : state.generator === 'textlight' ? latestTextCount + ' векторных символов' : state.generator === 'contour' ? latestContourCount + ' контурных сегментов' : state.generator === 'hatch' ? hatchCount + ' штрихов' : latestPaths.length + ' векторных лент';
+      updateStatus('SVG сохранён: ' + count, true);
+    }
+    async function exportPng() {
+      if (!source.ready) return;
+      if (latestQuality !== 'final') generate('final');
+      updateStatus('Подготовка PNG…', true);
+      const svgBlob = new Blob([currentSvgXml()], { type:'image/svg+xml;charset=utf-8' });
+      const svgUrl = URL.createObjectURL(svgBlob);
+      try {
+        const image = new Image();
+        await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error('SVG could not be rasterized')); image.src = svgUrl; });
+        const pngCanvas = document.createElement('canvas'); pngCanvas.width = source.width; pngCanvas.height = source.height;
+        const pngContext = pngCanvas.getContext('2d'); pngContext.drawImage(image, 0, 0, source.width, source.height);
+        const pngBlob = await new Promise(resolve => pngCanvas.toBlob(resolve, 'image/png'));
+        if (!pngBlob) throw new Error('PNG blob could not be created');
+        downloadBlob(pngBlob, exportFilename(state.generator === 'crystal' ? '-crystal-mosaic.png' : state.generator === 'hatch' ? '-crosshatch.png' : '-halftone.png'));
+        updateStatus('PNG сохранён: ' + source.width + ' × ' + source.height + ' px', true);
+      } catch (error) { console.error(error); updateStatus('Не удалось подготовить PNG'); }
+      finally { URL.revokeObjectURL(svgUrl); }
+    }
+    document.querySelectorAll('[data-key]').forEach(input => input.addEventListener('input', () => { state[input.dataset.key] = Number(input.value); if (input.dataset.key === 'lineAngle') state.orientation = state.lineAngle === 90 ? 'vertical' : state.lineAngle === 0 ? 'horizontal' : 'custom'; if (input.dataset.key === 'blackPoint' && state.blackPoint >= state.whitePoint) state.whitePoint = Math.min(1, state.blackPoint + .01); if (input.dataset.key === 'whitePoint' && state.whitePoint <= state.blackPoint) state.blackPoint = Math.max(0, state.whitePoint - .01); syncUI(); schedulePreview(); }));
+    $('invert').addEventListener('change', () => { state.invert = $('invert').checked; schedulePreview(); });
+    $('fillColor').addEventListener('input', () => { state.fillColor = $('fillColor').value; schedulePreview(); });
+    $('backgroundColor').addEventListener('input', () => { state.backgroundColor = $('backgroundColor').value; schedulePreview(); });
+    document.querySelectorAll('[data-dot-key]').forEach(input => input.addEventListener('input', () => {
+      dots[input.dataset.dotKey] = Number(input.value);
+      if (input.dataset.dotKey === 'blackPoint' && dots.blackPoint >= dots.whitePoint) dots.whitePoint = Math.min(1, dots.blackPoint + .01);
+      if (input.dataset.dotKey === 'whitePoint' && dots.whitePoint <= dots.blackPoint) dots.blackPoint = Math.max(0, dots.whitePoint - .01);
+      syncDotsUI(); schedulePreview();
+    }));
+    $('dotInvert').addEventListener('change', () => { dots.invert = $('dotInvert').checked; schedulePreview(); });
+    $('dotFlowMode').addEventListener('change', () => { dots.flowMode = $('dotFlowMode').value; schedulePreview(); });
+    $('dotSeed').addEventListener('input', () => { dots.seed = clamp(Math.round(Number($('dotSeed').value) || 0), 0, 999999); schedulePreview(); });
+    $('dotFillColor').addEventListener('input', () => { dots.fillColor = $('dotFillColor').value; schedulePreview(); });
+    $('dotBackgroundColor').addEventListener('input', () => { dots.backgroundColor = $('dotBackgroundColor').value; schedulePreview(); });
+    document.querySelectorAll('[data-radial-key]').forEach(input => input.addEventListener('input', () => {
+      radial[input.dataset.radialKey] = Number(input.value);
+      if (input.dataset.radialKey === 'blackPoint' && radial.blackPoint >= radial.whitePoint) radial.whitePoint = Math.min(1, radial.blackPoint + .01);
+      if (input.dataset.radialKey === 'whitePoint' && radial.whitePoint <= radial.blackPoint) radial.blackPoint = Math.max(0, radial.whitePoint - .01);
+      syncRadialUI(); schedulePreview();
+    }));
+    $('radialInvert').addEventListener('change', () => { radial.invert = $('radialInvert').checked; schedulePreview(); });
+    $('radialFillColor').addEventListener('input', () => { radial.fillColor = $('radialFillColor').value; schedulePreview(); });
+    $('radialBackgroundColor').addEventListener('input', () => { radial.backgroundColor = $('radialBackgroundColor').value; schedulePreview(); });
+    document.querySelectorAll('[data-paper-key]').forEach(input => input.addEventListener('input', () => {
+      paper[input.dataset.paperKey] = Number(input.value);
+      if (input.dataset.paperKey === 'blackPoint' && paper.blackPoint >= paper.whitePoint) paper.whitePoint = Math.min(1, paper.blackPoint + .01);
+      if (input.dataset.paperKey === 'whitePoint' && paper.whitePoint <= paper.blackPoint) paper.blackPoint = Math.max(0, paper.whitePoint - .01);
+      syncPaperUI(); schedulePreview();
+    }));
+    $('paperShape').addEventListener('change', () => { paper.shape = $('paperShape').value; schedulePreview(); });
+    $('paperInvert').addEventListener('change', () => { paper.invert = $('paperInvert').checked; schedulePreview(); });
+    $('paperSeed').addEventListener('input', () => { paper.seed = clamp(Math.round(Number($('paperSeed').value) || 0), 0, 999999); schedulePreview(); });
+    $('paperInkColor').addEventListener('input', () => { paper.inkColor = $('paperInkColor').value; schedulePreview(); });
+    $('paperBackgroundColor').addEventListener('input', () => { paper.backgroundColor = $('paperBackgroundColor').value; schedulePreview(); });
+    document.querySelectorAll('[data-wave-key]').forEach(input => input.addEventListener('input', () => {
+      wave[input.dataset.waveKey] = Number(input.value);
+      if (input.dataset.waveKey === 'blackPoint' && wave.blackPoint >= wave.whitePoint) wave.whitePoint = Math.min(1, wave.blackPoint + .01);
+      if (input.dataset.waveKey === 'whitePoint' && wave.whitePoint <= wave.blackPoint) wave.blackPoint = Math.max(0, wave.whitePoint - .01);
+      syncWaveUI(); schedulePreview();
+    }));
+    $('waveInvert').addEventListener('change', () => { wave.invert = $('waveInvert').checked; schedulePreview(); });
+    $('waveNoiseType').addEventListener('change', () => { wave.noiseType = $('waveNoiseType').value; schedulePreview(); });
+    $('waveNoiseSeed').addEventListener('input', () => { wave.noiseSeed = clamp(Math.round(Number($('waveNoiseSeed').value) || 0), 0, 999999); schedulePreview(); });
+    $('waveFillColor').addEventListener('input', () => { wave.fillColor = $('waveFillColor').value; schedulePreview(); });
+    $('waveBackgroundColor').addEventListener('input', () => { wave.backgroundColor = $('waveBackgroundColor').value; schedulePreview(); });
+    document.querySelectorAll('[data-text-key]').forEach(input => input.addEventListener('input', () => {
+      textLight[input.dataset.textKey] = Number(input.value);
+      if (input.dataset.textKey === 'blackPoint' && textLight.blackPoint >= textLight.whitePoint) textLight.whitePoint = Math.min(1, textLight.blackPoint + .01);
+      if (input.dataset.textKey === 'whitePoint' && textLight.whitePoint <= textLight.blackPoint) textLight.blackPoint = Math.max(0, textLight.whitePoint - .01);
+      syncTextLightUI(); schedulePreview();
+    }));
+    $('textLightMode').addEventListener('change', () => { textLight.mode = $('textLightMode').value; schedulePreview(); });
+    $('textLightContent').addEventListener('input', () => { textLight.content = $('textLightContent').value; schedulePreview(); });
+    $('textLightGlyphs').addEventListener('input', () => { textLight.glyphs = $('textLightGlyphs').value; schedulePreview(); });
+    $('textInvert').addEventListener('change', () => { textLight.invert = $('textInvert').checked; schedulePreview(); });
+    $('textSeed').addEventListener('input', () => { textLight.seed = clamp(Math.round(Number($('textSeed').value) || 0), 0, 999999); schedulePreview(); });
+    $('textFillColor').addEventListener('input', () => { textLight.fillColor = $('textFillColor').value; schedulePreview(); });
+    $('textBackgroundColor').addEventListener('input', () => { textLight.backgroundColor = $('textBackgroundColor').value; schedulePreview(); });
+    document.querySelectorAll('[data-contour-key]').forEach(input => input.addEventListener('input', () => {
+      contour[input.dataset.contourKey] = Number(input.value);
+      if (input.dataset.contourKey === 'blackPoint' && contour.blackPoint >= contour.whitePoint) contour.whitePoint = Math.min(1, contour.blackPoint + .01);
+      if (input.dataset.contourKey === 'whitePoint' && contour.whitePoint <= contour.blackPoint) contour.blackPoint = Math.max(0, contour.whitePoint - .01);
+      syncContourUI(); schedulePreview();
+    }));
+    $('contourInvert').addEventListener('change', () => { contour.invert = $('contourInvert').checked; schedulePreview(); });
+    $('contourSeed').addEventListener('input', () => { contour.seed = clamp(Math.round(Number($('contourSeed').value) || 0), 0, 999999); schedulePreview(); });
+    $('contourFillColor').addEventListener('input', () => { contour.fillColor = $('contourFillColor').value; schedulePreview(); });
+    $('contourBackgroundColor').addEventListener('input', () => { contour.backgroundColor = $('contourBackgroundColor').value; schedulePreview(); });
+    $('fileInput').addEventListener('change', e => loadSource(e.target.files[0]));
+    $('generatorSelect').addEventListener('change', () => { state.generator = $('generatorSelect').value; latestQuality = 'stale'; syncGeneratorUI(); schedulePreview(); });
+    $('orientationButtons').addEventListener('click', e => { const button = e.target.closest('[data-orientation]'); if (!button) return; state.orientation = button.dataset.orientation; state.lineAngle = state.orientation === 'vertical' ? 90 : 0; syncUI(); schedulePreview(); });
+    $('lineModeButtons').addEventListener('click', e => { const button = e.target.closest('[data-line-mode]'); if (!button) return; state.lineMode = button.dataset.lineMode; latestQuality = 'stale'; syncGeneratorUI(); schedulePreview(); });
+    $('previewBtn').addEventListener('click', () => generate('preview')); $('finalBtn').addEventListener('click', () => generate('final')); $('exportSvgBtn').addEventListener('click', exportSvg); $('exportPngBtn').addEventListener('click', exportPng);
+    ['dragenter','dragover'].forEach(type => stage.addEventListener(type, e => { e.preventDefault(); stage.classList.add('drop-active'); }));
+    ['dragleave','drop'].forEach(type => stage.addEventListener(type, e => { e.preventDefault(); stage.classList.remove('drop-active'); }));
+    stage.addEventListener('drop', e => loadSource(e.dataTransfer.files[0]));
+    stage.addEventListener('click', e => {
+      if (state.generator !== 'lines' || state.lineMode !== 'radial' || !source.ready || svg.classList.contains('hidden')) return;
+      // Map through the SVG transform: the fitted image can have side/top bars.
+      const matrix=svg.getScreenCTM();
+      if(!matrix)return;
+      const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+      if(point.x<0||point.x>source.width||point.y<0||point.y>source.height)return;
+      state.radialCenterX=clamp(point.x/source.width,-.2,1.2);state.radialCenterY=clamp(point.y/source.height,-.2,1.2);
+      syncUI(); schedulePreview();
+    });
+    function paintRange(range) {
+      const min = Number(range.min) || 0, max = Number(range.max) || 1, value = Number(range.value);
+      range.style.setProperty('--fill', `${clamp((value - min) / (max - min || 1) * 100, 0, 100).toFixed(2)}%`);
+    }
+    function paintAllRanges() { document.querySelectorAll('input[type="range"]').forEach(paintRange); }
+    document.addEventListener('input', event => { if (event.target.matches('input[type="range"]')) paintRange(event.target); });
+
+    // V19: size the sticky preview to the real remaining viewport, not a
+    // constant allowance for a header that may already have scrolled away.
+    function initPreviewLayout() {
+      const shell=$('previewShell'),app=document.querySelector('.app'),topbar=document.querySelector('.topbar');
+      const desktop=window.matchMedia('(min-width:981px)');
+      let layoutFrame=null;
+      function fitPreview() {
+        layoutFrame=null;
+        if(!desktop.matches) { shell.style.removeProperty('--preview-height'); return; }
+        const style=getComputedStyle(app),appBox=app.getBoundingClientRect(),normalTop=appBox.top+
+          parseFloat(style.borderTopWidth)+parseFloat(style.paddingTop);
+        const stickyTop=parseFloat(getComputedStyle(shell).top)||12;
+        const top=Math.max(stickyTop,normalTop),bottomGap=12;
+        const parentBottom=appBox.bottom-parseFloat(style.borderBottomWidth)-parseFloat(style.paddingBottom);
+        const height=Math.max(1,Math.floor(Math.min(window.innerHeight-bottomGap,parentBottom)-top));
+        const value=height+'px';
+        if(shell.style.getPropertyValue('--preview-height')!==value)shell.style.setProperty('--preview-height',value);
+      }
+      function scheduleFit() {
+        if(layoutFrame===null)layoutFrame=requestAnimationFrame(fitPreview);
+      }
+      window.addEventListener('scroll',scheduleFit,{passive:true});
+      window.addEventListener('resize',scheduleFit,{passive:true});
+      desktop.addEventListener('change',scheduleFit);
+      new ResizeObserver(scheduleFit).observe(topbar);
+      if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleFit,{passive:true});
+      fitPreview();
+    }
+    initPreviewLayout();
+
+    initHatchUI();
+    initCrystalUI();
+    syncGeneratorUI();
+  })();
+  </script>
+</body>
+</html>
+
+
+
+
+

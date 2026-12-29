@@ -1,106 +1,182 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Holdrunner_apps</title>
-    <style>
-        :root {
-            --bg-color: #1a1a1a;
-            --card-bg: #2d2d2d;
-            --text-color: #e0e0e0;
-            --accent-color: #007acc;
-            --hover-color: #00a2ff;
-        }
-
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-        }
-
-        h1 {
-            font-size: 2.5rem;
-            margin-bottom: 30px;
-            letter-spacing: 1px;
-            color: var(--text-color);
-            border-bottom: 2px solid var(--accent-color);
-            padding-bottom: 10px;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 600px;
-        }
-
-        ul {
-            list-style: none;
-            padding: 0;
-        }
-
-        li {
-            margin-bottom: 15px;
-            transition: transform 0.2s;
-        }
-
-        li:hover {
-            transform: translateX(10px);
-        }
-
-        a {
-            display: block;
-            background-color: var(--card-bg);
-            color: var(--text-color);
-            text-decoration: none;
-            padding: 15px 20px;
-            border-radius: 8px;
-            border-left: 5px solid var(--accent-color);
-            font-size: 1.1rem;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-        }
-
-        a:hover {
-            background-color: #3d3d3d;
-            border-left-color: var(--hover-color);
-            color: var(--hover-color);
-            box-shadow: 0 6px 12px rgba(0,0,0,0.5);
-        }
-
-        .footer {
-            margin-top: 40px;
-            font-size: 0.8rem;
-            opacity: 0.6;
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Коллекция браузерных программ Holdrunner для 3D-печати, графики, инженерных расчётов и вязания.">
+  <title>Каталог программ — Holdrunner</title>
+  <link rel="icon" href="./catalog/mark.svg" type="image/svg+xml">
+  <script>
+    try {
+      if (localStorage.getItem('holdrunner.catalog.theme') === 'light') document.documentElement.dataset.theme = 'light';
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="./catalog/style.css">
+  <noscript><style>.tools, .find, #theme, .divider {display:none}</style></noscript>
+  <script defer src="./catalog/catalog.js"></script>
 </head>
-<body>
-
-    <h1>Holdrunner_apps</h1>
-
-    <div class="container">
-        <ul>
-            <li><a href="./Gear_Simulator/">⚙️ Gear Simulator</a></li>
-			<li><a href="./Img_Comparison/">↔️ Image Comparison</a></li>
-            <li><a href="./Ohm_law(Calculator)/">⚡ Ohm Law Calculator</a></li>
-            <li><a href="./STL_inspector/">🔍 STL Inspector</a></li>
-            <li><a href="./STL_Inspector_Pro/">🔍 STL Inspector Pro</a></li>
-            <li><a href="./Solar_Panel(lost)/">☀️ Solar Panel (lost)</a></li>
-            <li><a href="./Vectorizer_V2(UA)/">🖼️ Vectorizer V2 (UA)</a></li>
-            <li><a href="./Wing_Sim(V2.3)/">✈️ Wing Sim (V2.3)</a></li>
-        </ul>
+<body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="i-arrow"><path d="M5 19 19 5M6 5h13v13"/></g>
+      <g id="i-search"><circle cx="10.75" cy="10.75" r="7.25"/><path d="m16 16 5 5"/></g>
+      <g id="i-close"><path d="m6 6 12 12M18 6 6 18"/></g>
+      <g id="i-sun"><circle cx="12" cy="12" r="4.4"/><path d="M12 1.5v2m0 17v2M1.5 12h2m17 0h2M4.6 4.6 6 6m12 12 1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4"/></g>
+      <g id="i-moon"><path d="M21 14a9.2 9.2 0 0 1-11-11 9.3 9.3 0 1 0 11 11Z"/></g>
+      <g id="i-grid"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></g>
+      <g id="i-list"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5" stroke-width="2.2"/></g>
+      <g id="i-cube"><path d="M12 2 21 7v10l-9 5-9-5V7L12 2ZM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></g>
+      <g id="i-pen"><path d="m3 3 13 4 3 8-4 4-8-3L3 3Zm0 0 7 7m3 11 8-8m-4 4 3 3"/><circle cx="11.5" cy="11.5" r="2"/></g>
+      <g id="i-tech"><path d="m13.8 3 1.1 2.5 2 .9 2.5-.5 1.8 3.2-1.7 2v2l1.7 2-1.8 3.1-2.6-.4-1.9 1-1.1 2.3h-3.6l-1.1-2.3-1.9-1-2.6.4-1.8-3.1 1.7-2v-2l-1.7-2 1.8-3.2 2.5.5 2-.9L10.2 3Z"/><circle cx="12" cy="12" r="3.3"/></g>
+      <g id="i-knit"><circle cx="10.5" cy="13" r="8.2"/><path d="M5 7a14 14 0 0 1 7 7M8.5 5.5c3 1.5 5.3 3.7 6.6 6.8M7.5 20.4c.9-5.6 5.8-9.5 10.3-9.6M3.6 9a13 13 0 0 0 6.7 7.2M13 5l1.9-3.3M17 8l4-3.7M11 21h11"/></g>
+      <g id="i-up"><path d="M12 21V3m-7 7 7-7 7 7"/></g>
+      <g id="i-git"><path stroke="none" fill="currentColor" d="M12 .9A11.4 11.4 0 0 0 8.4 23c.57.1.78-.25.78-.55l-.02-2.15c-3.18.69-3.85-1.35-3.85-1.35-.51-1.33-1.27-1.68-1.27-1.68-1.05-.7.08-.7.08-.7 1.15.09 1.75 1.18 1.75 1.18 1.03 1.75 2.69 1.25 3.34.95.1-.74.4-1.24.73-1.53-2.54-.29-5.21-1.27-5.21-5.64 0-1.25.44-2.28 1.17-3.07-.12-.28-.51-1.46.12-3.04 0 0 .96-.31 3.14 1.17a10.86 10.86 0 0 1 5.72 0c2.18-1.48 3.14-1.17 3.14-1.17.63 1.58.24 2.76.12 3.04.73.79 1.17 1.82 1.17 3.07 0 4.38-2.68 5.35-5.22 5.63.41.35.77 1.06.77 2.13l-.01 3.16c0 .31.2.66.79.55A11.4 11.4 0 0 0 12 .9Z"/></g>
+    </defs>
+  </svg>
+  <header class="bar">
+    <div class="wrap">
+      <a href="./" class="brand" aria-label="Holdrunner — все программы">
+        <svg viewBox="0 0 38 34" aria-hidden="true" fill="currentColor">
+          <path d="M9 2h9l-3.2 10.9h8.1L26 2h9.1l-8.6 30h-9.1l3.2-11.2h-8L9.3 32H.4Z"/>
+        </svg>Holdrunner
+      </a>
+      <div class="utility">
+        <a class="repo" href="https://github.com/Holdrunner/My_Sites-All-" target="_blank" rel="noopener noreferrer" aria-label="Репозиторий на GitHub, в новой вкладке"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-git"/></svg><span>GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <span class="divider" aria-hidden="true"></span>
+        <button id="theme" type="button" aria-label="Сменить тему"><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg></button>
+      </div>
     </div>
-
-    <div class="footer">
-        © 2024 Holdrunner | GitHub Pages
+  </header>
+  <main class="wrap">
+    <div class="controls">
+      <div class="intro">
+        <h1>Каталог программ</h1>
+        <div class="find" role="search">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="search" aria-label="Поиск программ" placeholder="Поиск программ" autocomplete="off" spellcheck="false" aria-keyshortcuts="/" maxlength="100">
+          <kbd id="shortcut" aria-hidden="true">/</kbd>
+          <button id="clear" type="button" aria-label="Очистить поиск" title="Очистить поиск" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+      </div>
+      <div class="tools">
+        <div class="tabs" role="group" aria-label="Категории">
+          <button type="button" data-group="all" aria-pressed="true">Все <span id="total">13</span></button>
+          <button type="button" data-group="3d" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg>3D и печать</button>
+          <button type="button" data-group="art" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"/></svg>Графика</button>
+          <button type="button" data-group="eng" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tech"/></svg>Инженерия</button>
+          <button type="button" data-group="knit" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-knit"/></svg>Вязание</button>
+        </div>
+        <div class="views" role="group" aria-label="Вид каталога">
+          <button type="button" data-view="grid" aria-label="Сетка" aria-pressed="true" title="Сетка"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg></button>
+          <button type="button" data-view="list" aria-label="Список" aria-pressed="false" title="Список"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg></button>
+        </div>
+      </div>
     </div>
-
+    <p id="status" class="sr-only" role="status"></p>
+    <div id="cards" class="cards">
+      <a class="card" href="./Tile_Generator_3D/" data-group="3d" data-terms="плитка панель узор паттерн соты рельеф генератор тайлов печать v3.3 тайлы" style="--ink: 168 130 255">
+        <div class="cover"><img src="./catalog/tiles.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Tile Generator 3D <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Выберите один из 12 узоров, задайте рельеф плитки и сохраните её в STL или OBJ.</p>
+        </div>
+      </a>
+      <a class="card" href="./Vector_Line_Filters/" data-group="art" data-terms="векторные фильтры растр изображение гравюра полутон штриховка vector line filters v20 лайнворкс линии" style="--ink: 61 227 188">
+        <div class="cover"><img src="./catalog/lines.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Lineworks <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Превращайте фото в гравюры и рисунки из линий или точек. Экспорт в SVG и PNG.</p>
+        </div>
+      </a>
+      <a class="card" href="./Knit_Flow/" data-group="knit" data-terms="рукоделие вязание спицы носки свитер нити ряды петли pdf" style="--ink: 255 146 93">
+        <div class="cover"><img src="./catalog/yarn.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Knit Flow <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Составляйте схемы вязания по картинке, подбирайте цвета и считайте расход пряжи.</p>
+        </div>
+      </a>
+      <a class="card" href="./Solid_Union_Studio/" data-group="3d" data-terms="модели булевы операции слияние сетка печать объединение" style="--ink: 87 168 255">
+        <div class="cover"><img src="./catalog/union.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Solid Union Studio <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Объединяйте пересекающиеся модели STL и OBJ в одно тело. Экспорт в STL.</p>
+        </div>
+      </a>
+      <a class="card" href="./Texture_Check/" data-group="art" data-terms="texture check тайл узор паттерн изображение проверка швы повторение png" style="--ink: 255 204 86">
+        <div class="cover"><img src="./catalog/texture.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Текстурная <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Повторите текстуру в сетке 2×2 или 4×4, чтобы заметить швы и перепады цвета.</p>
+        </div>
+      </a>
+      <a class="card" href="./STL_Inspector_Pro/" data-group="3d" data-terms="диагностика проверка полигонов 3д печать топология дефекты измерения вес объём" style="--ink: 255 120 173">
+        <div class="cover"><img src="./catalog/scan.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>STL Inspector Pro <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Находите разрывы сетки и ошибки нормалей в STL и OBJ. Измеряйте детали в 3D.</p>
+        </div>
+      </a>
+      <a class="card" href="./Img_Comparison/" data-group="art" data-terms="сравнение картинок фотография фото слайдер до после масштаб" style="--ink: 102 212 249">
+        <div class="cover"><img src="./catalog/compare.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Image Comparison <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Сравнивайте два снимка, сдвигая границу между ними по вертикали или горизонтали.</p>
+        </div>
+      </a>
+      <a class="card" href="./Vectorizer_V2(UA)/" data-group="art" data-terms="lineart pro векторизатор векторизация трассировка изображение фото png jpg кривые ua" style="--ink: 184 147 255">
+        <div class="cover"><img src="./catalog/curves.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Vectorizer V2 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Преобразуйте растр в контуры SVG и настройте плавность векторных линий.</p>
+        </div>
+      </a>
+      <a class="card" href="./STL_inspector/" data-group="3d" data-terms="масса плотность пластик металл объекты печать калькулятор stl weight volume calc вес взвесить" style="--ink: 144 217 126">
+        <div class="cover"><img src="./catalog/weight.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>STL Inspector <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Узнайте размеры и объём STL-модели, а по плотности материала рассчитайте её массу.</p>
+        </div>
+      </a>
+      <a class="card" href="./Gear_Simulator/" data-group="eng" data-terms="шестерни зубчатая передача редуктор модуль симулятор отношение механика шестерёнки шестеренка" style="--ink: 255 148 84">
+        <div class="cover"><img src="./catalog/gears.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Gear Simulator <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Настройте зубья двух шестерён, проверьте зацепление и сохраните профили в SVG.</p>
+        </div>
+      </a>
+      <a class="card" href="./Wing_Sim(V2.3)/" data-group="eng" data-terms="симулятор аэродинамика воздух крыло airfoil simulator v2.3 самолёт svg крылья" style="--ink: 72 219 198">
+        <div class="cover"><img src="./catalog/wing.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Wing Sim <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Посмотрите, как профиль крыла и угол атаки влияют на подъёмную силу и сопротивление.</p>
+        </div>
+      </a>
+      <a class="card" href="./Ohm_law(Calculator)/" data-group="eng" data-terms="electrocalc ток сила тока напряжение сопротивление мощность закон ома калькулятор электрика" style="--ink: 255 210 89">
+        <div class="cover"><img src="./catalog/volts.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Ohm Law Calculator <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Рассчитайте ток, напряжение, сопротивление и мощность по двум известным значениям.</p>
+        </div>
+      </a>
+      <a class="card" href="./Solar_Panel(lost)/" data-group="eng" data-terms="энергия солнце освещение калькулятор потери эффективность температура lost" style="--ink: 108 168 255">
+        <div class="cover"><img src="./catalog/solar.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Solar Panel <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Оцените мощность солнечной панели за стеклом с учётом наклона, облачности и нагрева.</p>
+        </div>
+      </a>
+    </div>
+    <div id="empty" hidden>
+      <h2>Ничего не найдено</h2>
+      <p>Попробуйте другое слово или выберите другую категорию.</p>
+      <button type="button" id="reset">Показать все программы</button>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <span>© Holdrunner</span>
+      <a class="top-link" href="#top">Наверх <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-up"/></svg></a>
+    </div>
+  </footer>
 </body>
 </html>

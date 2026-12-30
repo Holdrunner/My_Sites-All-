@@ -222,9 +222,9 @@ footer .wrap { min-height: 80px; color: var(--muted); font-size: 14px; }
   .find { width: 36%; }
   main { padding-block: 32px 48px; }
 }
-@media (max-width: 790px) {
+@media (max-width: 860px) {
   .tabs .icon { display: none; }
-  .tabs button { padding-inline: 12px; font-size: 14px; }
+  .tabs button { padding-inline: 9px; font-size: 14px; }
   .tools { gap: 12px; }
 }
 @media (max-width: 680px) {
@@ -262,10 +262,9 @@ footer .wrap { min-height: 80px; color: var(--muted); font-size: 14px; }
   .caption p { font-size: 15px; }
   .card { border-radius: 15px; }
 }
-@media (max-width: 520px) {
-  .tabs { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); }
-  .tabs button { grid-column: span 2; padding-inline: 2px; gap: 5px; }
-  .tabs button:nth-last-child(-n+2) { grid-column: span 3; }
+@media (max-width: 570px) {
+  .tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .tabs button { padding-inline: 2px; gap: 5px; }
   .tabs .icon { display: block; width: 16px; height: 16px; }
 }
 @media (max-width: 365px) {

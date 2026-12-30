@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Коллекция браузерных программ Holdrunner для 3D-печати, графики, инженерных расчётов и вязания.">
+  <meta name="description" content="Коллекция браузерных программ Holdrunner для 3D-печати, графики, инженерных расчётов, вязания и научных опытов.">
   <title>Каталог программ — Holdrunner</title>
   <link rel="icon" href="./catalog/mark.svg" type="image/svg+xml">
   <script>
@@ -11,7 +11,7 @@
       if (localStorage.getItem('holdrunner.catalog.theme') === 'light') document.documentElement.dataset.theme = 'light';
     } catch {}
   </script>
-  <link rel="stylesheet" href="./catalog/style.css">
+  <link rel="stylesheet" href="./catalog/style.css?v=2">
   <noscript><style>.tools, .find, #theme, .divider {display:none}</style></noscript>
   <script defer src="./catalog/catalog.js"></script>
 </head>
@@ -29,6 +29,7 @@
       <g id="i-pen"><path d="m3 3 13 4 3 8-4 4-8-3L3 3Zm0 0 7 7m3 11 8-8m-4 4 3 3"/><circle cx="11.5" cy="11.5" r="2"/></g>
       <g id="i-tech"><path d="m13.8 3 1.1 2.5 2 .9 2.5-.5 1.8 3.2-1.7 2v2l1.7 2-1.8 3.1-2.6-.4-1.9 1-1.1 2.3h-3.6l-1.1-2.3-1.9-1-2.6.4-1.8-3.1 1.7-2v-2l-1.7-2 1.8-3.2 2.5.5 2-.9L10.2 3Z"/><circle cx="12" cy="12" r="3.3"/></g>
       <g id="i-knit"><circle cx="10.5" cy="13" r="8.2"/><path d="M5 7a14 14 0 0 1 7 7M8.5 5.5c3 1.5 5.3 3.7 6.6 6.8M7.5 20.4c.9-5.6 5.8-9.5 10.3-9.6M3.6 9a13 13 0 0 0 6.7 7.2M13 5l1.9-3.3M17 8l4-3.7M11 21h11"/></g>
+      <g id="i-science"><path d="M9 3h6m-5 0v6L4 19a1.4 1.4 0 0 0 1.2 2h13.6a1.4 1.4 0 0 0 1.2-2L14 9V3M7 14c3-2 6 2 10 0"/><circle cx="11" cy="17" r=".7"/></g>
       <g id="i-up"><path d="M12 21V3m-7 7 7-7 7 7"/></g>
       <g id="i-git"><path stroke="none" fill="currentColor" d="M12 .9A11.4 11.4 0 0 0 8.4 23c.57.1.78-.25.78-.55l-.02-2.15c-3.18.69-3.85-1.35-3.85-1.35-.51-1.33-1.27-1.68-1.27-1.68-1.05-.7.08-.7.08-.7 1.15.09 1.75 1.18 1.75 1.18 1.03 1.75 2.69 1.25 3.34.95.1-.74.4-1.24.73-1.53-2.54-.29-5.21-1.27-5.21-5.64 0-1.25.44-2.28 1.17-3.07-.12-.28-.51-1.46.12-3.04 0 0 .96-.31 3.14 1.17a10.86 10.86 0 0 1 5.72 0c2.18-1.48 3.14-1.17 3.14-1.17.63 1.58.24 2.76.12 3.04.73.79 1.17 1.82 1.17 3.07 0 4.38-2.68 5.35-5.22 5.63.41.35.77 1.06.77 2.13l-.01 3.16c0 .31.2.66.79.55A11.4 11.4 0 0 0 12 .9Z"/></g>
     </defs>
@@ -60,10 +61,11 @@
       </div>
       <div class="tools">
         <div class="tabs" role="group" aria-label="Категории">
-          <button type="button" data-group="all" aria-pressed="true">Все <span id="total">13</span></button>
+          <button type="button" data-group="all" aria-pressed="true">Все <span id="total">14</span></button>
           <button type="button" data-group="3d" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cube"/></svg>3D и печать</button>
           <button type="button" data-group="art" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen"/></svg>Графика</button>
           <button type="button" data-group="eng" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tech"/></svg>Инженерия</button>
+          <button type="button" data-group="science" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-science"/></svg>Наука</button>
           <button type="button" data-group="knit" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-knit"/></svg>Вязание</button>
         </div>
         <div class="views" role="group" aria-label="Вид каталога">
@@ -74,6 +76,13 @@
     </div>
     <p id="status" class="sr-only" role="status"></p>
     <div id="cards" class="cards">
+      <a class="card" href="./Color_Vision/" target="_blank" rel="noopener noreferrer" data-group="science" data-terms="color visible spectr v2 spectrum оптика глаза цветовое зрение цвет свет спектр чувствительность зрительных рецепторов пчела собака животные длина волны колбочки палочки ультрафиолет физика биология опыты график CSV PNG" style="--ink: 87 185 255">
+        <div class="cover"><img src="./catalog/vision.svg" alt="" width="300" height="180"></div>
+        <div class="caption">
+          <h2>Оптика глаза <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></h2>
+          <p>Меняйте длину волны и сравнивайте отклик фоторецепторов человека и животных.</p>
+        </div>
+      </a>
       <a class="card" href="./Tile_Generator_3D/" target="_blank" rel="noopener noreferrer" data-group="3d" data-terms="плитка панель узор паттерн соты рельеф генератор тайлов печать v3.3 тайлы" style="--ink: 168 130 255">
         <div class="cover"><img src="./catalog/tiles.svg" alt="" width="300" height="180"></div>
         <div class="caption">
